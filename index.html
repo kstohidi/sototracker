@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>Construction Tracker</title>
+<style>
+  :root {
+    --primary: #1a56db;
+    --primary-dark: #1340a6;
+    --primary-light: #e8f0fe;
+    --accent: #f59e0b;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--gray-50); color: var(--gray-800); }
+  
+  /* Layout */
+  #app { min-height: 100vh; display: flex; flex-direction: column; }
+  .page { display: none; flex: 1; flex-direction: column; }
+  .page.active { display: flex; }
+  
+  /* Header */
+  .page-header { background: var(--primary); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-md); }
+  .page-header h1 { font-size: 18px; font-weight: 600; flex: 1; }
+  .page-header h2 { font-size: 16px; font-weight: 600; flex: 1; }
+  .back-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 12px; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .back-btn:active { background: rgba(255,255,255,0.3); }
+  
+  /* Content */
+  .page-content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 80px; }
+  
+  /* Cards */
+  .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: var(--radius); border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.15s; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:active { background: var(--primary-dark); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-300); }
+  .btn-secondary:active { background: var(--gray-200); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn-lg { padding: 14px 20px; font-size: 16px; width: 100%; }
+  .btn-icon { padding: 8px; border-radius: 6px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  
+  /* Forms */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--gray-700); margin-bottom: 6px; }
+  .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--gray-300); border-radius: var(--radius); font-size: 14px; color: var(--gray-800); background: white; -webkit-appearance: none; }
+  .form-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  
+  /* Tags input */
+  .tags-container { border: 1px solid var(--gray-300); border-radius: var(--radius); padding: 8px; background: white; min-height: 44px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+  .tags-container:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--primary-light); color: var(--primary-dark); padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+  .tag-remove { background: none; border: none; color: var(--primary-dark); cursor: pointer; padding: 0; line-height: 1; font-size: 16px; display: flex; align-items: center; }
+  .tags-input { border: none; outline: none; font-size: 14px; flex: 1; min-width: 120px; padding: 2px 4px; background: transparent; }
+  .tags-hint { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+  
+  /* Step indicator */
+  .step-footer { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--gray-200); padding: 10px 16px; z-index: 200; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); }
+  .step-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-300); transition: all 0.2s; }
+  .step-dot.active { background: var(--primary); transform: scale(1.3); }
+  .step-dot.done { background: var(--success); }
+  .step-nav { display: flex; gap: 8px; }
+  .step-nav .btn { flex: 1; }
+  
+  /* Home page */
+  .home-logo { text-align: center; padding: 32px 16px 24px; }
+  .home-logo .logo-icon { font-size: 48px; margin-bottom: 12px; }
+  .home-logo h1 { font-size: 24px; font-weight: 700; color: var(--gray-900); }
+  .home-logo p { font-size: 14px; color: var(--gray-500); margin-top: 6px; }
+  .home-actions { display: flex; flex-direction: column; gap: 10px; padding: 0 16px; }
+  .home-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
+  .home-card:active { border-color: var(--primary); background: var(--primary-light); }
+  .home-card-icon { font-size: 28px; width: 52px; height: 52px; background: var(--primary-light); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .home-card-text h3 { font-size: 15px; font-weight: 600; color: var(--gray-800); }
+  .home-card-text p { font-size: 13px; color: var(--gray-500); margin-top: 2px; }
+  
+  /* Unit list */
+  .unit-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; margin-bottom: 10px; border-left: 4px solid var(--primary); }
+  .unit-card:active { background: var(--primary-light); }
+  .unit-card-info { flex: 1; }
+  .unit-card-name { font-size: 15px; font-weight: 600; color: var(--gray-800); }
+  .unit-card-meta { font-size: 12px; color: var(--gray-500); margin-top: 3px; }
+  .unit-card-arrow { color: var(--gray-400); font-size: 18px; }
+  .unit-progress { margin-top: 6px; }
+  .progress-bar { height: 4px; background: var(--gray-200); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--success); border-radius: 2px; transition: width 0.3s; }
+  
+  /* Unit detail - full screen */
+  #unit-detail-page { position: fixed; inset: 0; z-index: 300; background: var(--gray-50); display: none; flex-direction: column; }
+  #unit-detail-page.active { display: flex; }
+  .unit-detail-header { background: var(--primary-dark); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .unit-detail-header h2 { flex: 1; font-size: 16px; font-weight: 600; }
+  .unit-detail-content { flex: 1; overflow: auto; }
+  
+  /* Table */
+  .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; min-width: 500px; background: white; }
+  th { background: var(--gray-800); color: white; padding: 10px 12px; text-align: left; font-size: 13px; font-weight: 600; white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--gray-200); vertical-align: top; font-size: 14px; }
+  tr:hover td { background: var(--gray-50); }
+  td.location-cell { font-weight: 600; color: var(--gray-700); background: var(--gray-50); white-space: nowrap; }
+  td.item-cell { color: var(--gray-600); white-space: nowrap; }
+  .status-select { border: 1px solid var(--gray-300); border-radius: 6px; padding: 6px 8px; font-size: 13px; background: white; width: 100%; min-width: 120px; -webkit-appearance: auto; }
+  .notes-input { border: 1px solid var(--gray-300); border-radius: 6px; padding: 6px 8px; font-size: 13px; width: 100%; min-width: 140px; resize: none; height: 62px; }
+  .notes-input:focus, .status-select:focus { outline: none; border-color: var(--primary); }
+  
+  /* Photo cell */
+  .photo-cell { min-width: 160px; }
+  .photo-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .photo-thumb-wrap { position: relative; }
+  .photo-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 2px solid var(--gray-300); cursor: pointer; display: block; }
+  .photo-thumb:active { border-color: var(--primary); }
+  .photo-remove-btn { position: absolute; top: -6px; right: -6px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
+  .photo-btns { display: flex; gap: 6px; }
+  .photo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--gray-300); background: white; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; color: var(--gray-700); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .photo-btn:active { background: var(--primary-light); border-color: var(--primary); }
+  .photo-btn-camera { border-color: var(--primary); color: var(--primary); }
+  .photo-btn-gallery { border-color: var(--gray-400); color: var(--gray-600); }
+  
+  /* Report options */
+  .report-option { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .report-option input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; cursor: pointer; accent-color: var(--primary); }
+  .report-option label { flex: 1; font-size: 14px; font-weight: 500; cursor: pointer; }
+  
+  /* Modals */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 500; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 400px; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
+  .modal-header { padding: 16px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--gray-500); padding: 4px; line-height: 1; }
+  .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 12px 16px; border-top: 1px solid var(--gray-200); display: flex; gap: 8px; justify-content: flex-end; }
+  
+
+  /* Photo markup editor */
+  #markup-modal { position: fixed; inset: 0; background: #0b1220; z-index: 650; display: none; flex-direction: column; }
+  #markup-modal.active { display: flex; }
+  .markup-header { background: rgba(17,24,39,0.98); color: white; padding: 8px 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; z-index:2; }
+  .markup-header h3 { flex: 1 0 100%; font-size: 15px; margin-bottom:2px; }
+  .markup-main-tools { display:flex; gap:6px; align-items:center; flex-wrap:wrap; width:100%; }
+  .markup-main-tools .active-tool { outline:2px solid #f59e0b; background:#fff7ed; color:#111827; }
+  .markup-body { flex: 1; overflow: auto; padding: 0; display: block; -webkit-overflow-scrolling: touch; background:#050a14; touch-action: none; }
+  .markup-canvas-wrap { min-width: 100%; min-height: 100%; display:flex; justify-content:center; align-items:flex-start; padding: 8px; }
+  #markup-canvas { background: white; border-radius: 0; touch-action: none; transform-origin: top center; box-shadow:0 2px 18px rgba(0,0,0,0.6); }
+  .markup-footer { background: white; padding: 8px; display: flex; flex-direction: column; gap: 8px; z-index:2; }
+  #markup-note { width: 100%; min-height: 46px; border: 1px solid var(--gray-300); border-radius: 6px; padding: 8px; font-size: 14px; resize: vertical; }
+  .markup-hint { font-size:12px; color:#e5e7eb; width:100%; padding:2px 0; }
+  .draw-sheet-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.25); z-index:660; display:none; }
+  .draw-sheet-backdrop.active { display:block; }
+  .draw-options { position:fixed; left:0; right:0; bottom:0; z-index:670; background:#fff; color:#111827; border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,0.35); padding:14px; transform:translateY(110%); transition:transform .18s ease; display:block; }
+  .draw-options.active { transform:translateY(0); }
+  .draw-sheet-title { font-weight:700; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+  .draw-tool-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; }
+  .draw-tool-grid button { width:100%; }
+  .draw-tool-grid button.active-tool { outline:2px solid #f59e0b; background:#fff7ed; }
+  .draw-settings { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .draw-settings label { display:flex; align-items:center; gap:6px; font-size:14px; }
+  .draw-settings input[type="color"] { width:42px; height:36px; padding:0; border:1px solid #aaa; border-radius:6px; background:#fff; }
+  .draw-settings select { height:36px; border-radius:6px; border:1px solid #aaa; padding:3px 8px; }
+
+
+
+  /* Fullscreen markup override */
+  #markup-modal { background:#050a14; }
+  #markup-modal.active { display:flex; }
+  .markup-header { position:fixed; left:0; right:0; top:0; background:rgba(17,24,39,0.88); backdrop-filter: blur(6px); padding:8px; z-index:690; }
+  .markup-header h3 { display:none; }
+  .markup-main-tools { width:100%; display:flex; gap:6px; flex-wrap:nowrap; overflow-x:auto; align-items:center; }
+  .markup-main-tools .btn { flex:0 0 auto; }
+  .markup-hint { display:none; }
+  .markup-body { position:fixed; inset:0; padding:0; overflow:auto; background:#050a14; touch-action:none; z-index:650; }
+  .markup-canvas-wrap { min-width:100%; min-height:100%; display:flex; align-items:center; justify-content:center; padding:58px 6px 76px; }
+  #markup-canvas { max-width:none; max-height:none; transform-origin:center center; box-shadow:0 0 0 1px rgba(255,255,255,.18), 0 6px 28px rgba(0,0,0,.65); }
+  .markup-footer { display:none !important; }
+  .draw-sheet-backdrop, .note-sheet-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:700; display:none; }
+  .draw-sheet-backdrop.active, .note-sheet-backdrop.active { display:block; }
+  .draw-options, .note-sheet { position:fixed; left:0; right:0; bottom:0; z-index:710; background:#fff; color:#111827; border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.40); padding:14px; transform:translateY(110%); transition:transform .18s ease; }
+  .draw-options.active, .note-sheet.active { transform:translateY(0); }
+  .draw-sheet-title, .note-sheet-title { font-weight:700; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+  .note-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  #markup-note { width:100%; min-height:130px; border:1px solid var(--gray-300); border-radius:10px; padding:10px; font-size:16px; resize:vertical; }
+  .voice-warning { font-size:12px; color:#6b7280; line-height:1.35; }
+
+  .draw-tool-grid.icon-grid { grid-template-columns:repeat(4,1fr); }
+  .draw-icon-btn { min-height:62px; font-size:24px !important; line-height:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:4px; }
+  .draw-icon-btn small { font-size:10px; font-weight:600; color:#4b5563; }
+  .draw-icon-btn.active-tool small { color:#111827; }
+  .mic-permission-box { background:#f9fafb; border:1px solid #e5e7eb; border-radius:10px; padding:8px; margin-bottom:8px; }
+  .mic-permission-box .btn { margin-bottom:6px; }
+  .markup-main-tools .btn { min-width:46px; min-height:42px; font-size:22px; padding:8px 10px; }
+  .draw-icon-btn { min-height:58px; font-size:28px !important; }
+  .draw-icon-btn small { display:none !important; }
+  .icon-only-settings { display:flex; gap:10px; align-items:center; justify-content:center; margin-top:12px; }
+  .icon-only-settings input[type="color"] { width:42px; height:34px; border:0; background:transparent; padding:0; }
+  .size-panel-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.18); z-index:720; display:none; }
+  .size-panel-backdrop.active { display:block; }
+  .size-panel { position:fixed; left:50%; bottom:92px; transform:translateX(-50%) translateY(12px); z-index:730; width:min(320px,92vw); background:rgba(255,255,255,.86); backdrop-filter:blur(10px); border:1px solid rgba(17,24,39,.12); border-radius:18px; box-shadow:0 10px 35px rgba(0,0,0,.35); padding:14px; display:none; }
+  .size-panel.active { display:block; }
+  .size-panel-title { display:flex; justify-content:space-between; align-items:center; font-weight:700; margin-bottom:8px; }
+  .size-radio { display:flex; align-items:center; justify-content:center; gap:14px; padding:12px; border-radius:12px; margin:6px 0; background:rgba(255,255,255,.7); }
+  .size-radio input { width:22px; height:22px; accent-color:#1a56db; }
+  .dot { display:inline-block; border-radius:999px; background:#111827; }
+  .dot-s { width:8px; height:8px; } .dot-m { width:14px; height:14px; } .dot-l { width:22px; height:22px; } .dot-xl { width:32px; height:32px; }
+  .voice-warning strong { color:#b91c1c; }
+
+
+  @media (max-width:480px){ .markup-main-tools .btn{ padding:8px 10px; font-size:13px;} .markup-canvas-wrap{padding-top:54px; padding-bottom:70px;} }
+
+  /* Photo lightbox */
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 600; display: none; align-items: center; justify-content: center; }
+  #lightbox.active { display: flex; }
+  #lightbox img { max-width: 95vw; max-height: 90vh; object-fit: contain; border-radius: 4px; }
+  #lightbox-close { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.2); border: none; color: white; font-size: 24px; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  
+  /* Toast */
+  #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--gray-900); color: white; padding: 10px 20px; border-radius: 24px; font-size: 14px; z-index: 700; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  
+  /* Loading */
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--gray-200); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  
+  /* Summary badge */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .badge-success { background: #dcfce7; color: #15803d; }
+  .badge-warning { background: #fef3c7; color: #b45309; }
+  .badge-gray { background: var(--gray-100); color: var(--gray-600); }
+  
+  /* Section header in unit */
+  .section-header { background: var(--gray-700); color: white; padding: 8px 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; }
+  
+  /* Empty state */
+  .empty-state { text-align: center; padding: 48px 16px; color: var(--gray-400); }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+  
+  /* Utility */
+  .divider { height: 1px; background: var(--gray-200); margin: 12px 0; }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 12px; }
+  .text-gray { color: var(--gray-500); }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 8px; }
+  .flex-1 { flex: 1; }
+  
+  /* Responsive */
+  @media (max-width: 480px) {
+    .home-logo h1 { font-size: 20px; }
+    th, td { padding: 8px 10px; }
+    .photo-thumb { width: 48px; height: 48px; }
+  }
+
+
+
+</style>
+
+<style id="ct-local-drive-fixes">
+  #drive-home-card { display:none !important; }
+  .ct-storage-card { display:none !important; background:white; border-radius:12px; box-shadow:var(--shadow); padding:16px; margin:12px 16px; }
+  .ct-storage-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .ct-choice { flex:1; min-width:130px; padding:12px; border:2px solid var(--gray-300); border-radius:12px; background:#fff; font-weight:700; }
+  .ct-choice.active { border-color:var(--primary); background:var(--primary-light); color:var(--primary-dark); }
+  #auth-page.active { display:flex !important; min-height:100vh; }
+  #auth-page .page-content { padding-top:16px !important; }
+</style>
+
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME PAGE -->
+  <div id="home-page" class="page active">
+    <div class="home-logo">
+      <div class="logo-icon">🏗️</div>
+      <h1>Construction Tracker</h1>
+      <p>Field inspection & progress tracking</p>
+    </div>
+    <div class="home-actions">
+      <div class="home-card" onclick="startNewProject()">
+        <div class="home-card-icon">➕</div>
+        <div class="home-card-text">
+          <h3>Create New Tracker</h3>
+          <p>Set up a new project from scratch</p>
+        </div>
+      </div>
+      <div class="home-card" onclick="openProjectFile()">
+        <div class="home-card-icon">📂</div>
+        <div class="home-card-text">
+          <h3>Open Saved Project</h3>
+          <p>Load a previously saved .ctproject file</p>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="open-file-input" accept=".ctproject,.json"
+      style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"
+      onchange="loadProjectFile(event)">
+  </div>
+
+  <!-- SETUP TRACKER - ONE PAGE -->
+  <div id="setup-page" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="goHome()">← Home</button>
+      <h1 id="setup-title">Setup Tracker</h1>
+    </div>
+    <div class="page-content" id="setup-content"></div>
+    <div class="step-footer">
+      <div class="step-dots" id="step-dots"></div>
+      <div class="step-nav">
+        <button class="btn btn-secondary" id="step-back-btn" onclick="stepBack()">← Back</button>
+        <button class="btn btn-primary" id="step-next-btn" onclick="stepNext()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT DASHBOARD -->
+  <div id="dashboard-page" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="goHome()">← Home</button>
+      <h1 id="dashboard-title">Project</h1>
+      <button class="btn btn-secondary btn-sm" onclick="saveProject()">💾 Save As</button>
+    </div>
+    <div class="page-content">
+      <div class="card" id="project-info-card">
+        <div class="card-title">Project Info</div>
+        <div id="project-info-body"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Actions</div>
+        <div class="btn-group">
+          <button class="btn btn-primary btn-sm" onclick="showPage('setup-page'); editSetup()">✏️ Edit Setup</button>
+          <button class="btn btn-accent btn-sm" onclick="rebuildProject()">🔄 Rebuild Project</button>
+        </div>
+        <div class="divider"></div>
+        <div class="btn-group">
+          <button class="btn btn-secondary btn-sm" onclick="showReportsPage('pdf-progress')">📄 Progress PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="showReportsPage('pdf-punch')">📋 Punch List PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="showReportsPage('pdf-sub')">👷 Subcontractor PDF</button>
+        </div>
+        <div class="divider"></div>
+        <div class="btn-group">
+          <button class="btn btn-secondary btn-sm" onclick="showExportPage()">📊 Export Excel</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Units <span id="units-count" class="badge badge-gray">0</span></div>
+        <div id="units-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNIT DETAIL (full screen overlay) -->
+  <div id="unit-detail-page">
+    <div class="unit-detail-header">
+      <button class="back-btn" onclick="closeUnit()">← Back</button>
+      <h2 id="unit-detail-title">Unit</h2>
+      
+    </div>
+    <div class="unit-detail-content" id="unit-detail-content"></div>
+  </div>
+
+  <!-- REPORTS PAGE -->
+  <div id="reports-page" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard-page')">← Dashboard</button>
+      <h1 id="reports-title">Generate Report</h1>
+    </div>
+    <div class="page-content">
+      <div class="card">
+        <div class="card-title">Select Units to Include</div>
+        <div class="btn-group" style="margin-bottom:10px">
+          <button class="btn btn-sm btn-secondary" onclick="selectAllUnits(true)">Select All</button>
+          <button class="btn btn-sm btn-secondary" onclick="selectAllUnits(false)">Deselect All</button>
+        </div>
+        <div id="report-unit-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Report Options</div>
+        <div class="form-group">
+          <label class="form-label">Include Photos</label>
+          <select class="form-input" id="report-include-photos">
+            <option value="yes">Yes – embed photos in report</option>
+            <option value="no">No – skip photos</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-group" style="flex-direction:column; gap:10px;">
+        <button class="btn btn-primary btn-lg" onclick="generateReport()">📄 Open PDF Report</button>
+        <button class="btn btn-success btn-lg" onclick="shareReport()">📤 Share Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT PAGE -->
+  <div id="export-page" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard-page')">← Dashboard</button>
+      <h1>Export Excel</h1>
+    </div>
+    <div class="page-content">
+      <div class="card">
+        <div class="card-title">Export Scope</div>
+        <div class="btn-group" style="flex-direction:column; gap:10px;">
+          <button class="btn btn-primary" onclick="exportExcel('all')">📊 Export Entire Project</button>
+          <button class="btn btn-secondary" onclick="showExportUnitPicker('selected')">📋 Export Selected Units</button>
+        </div>
+      </div>
+      <div class="card" id="export-unit-picker" style="display:none">
+        <div class="card-title">Select Units</div>
+        <div class="btn-group" style="margin-bottom:10px">
+          <button class="btn btn-sm btn-secondary" onclick="selectAllExportUnits(true)">Select All</button>
+          <button class="btn btn-sm btn-secondary" onclick="selectAllExportUnits(false)">Deselect All</button>
+        </div>
+        <div id="export-unit-list"></div>
+        <div style="margin-top:12px">
+          <button class="btn btn-primary" onclick="exportExcel('selected')">📊 Export Selected</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Single Unit Export</div>
+        <div id="single-unit-export-list"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="Photo">
+</div>
+
+
+<!-- MARKUP EDITOR -->
+<div id="markup-modal">
+  <div class="markup-header">
+    <h3>Markup Photo</h3>
+    <div class="markup-main-tools">
+      <button id="mode-draw" class="btn btn-secondary btn-sm" onclick="openDrawSheet()">✏️</button>
+      <button id="mode-text" class="btn btn-secondary btn-sm" onclick="setMarkupMode('text')">🔤</button>
+      <button class="btn btn-secondary btn-sm" onclick="undoMarkup()">↶</button>
+      <button class="btn btn-secondary btn-sm" onclick="clearMarkup()">🧹</button>
+      <button class="btn btn-secondary btn-sm" onclick="openNoteSheet()">📝</button>
+      <button class="btn btn-success btn-sm" onclick="saveMarkup()">✅</button>
+      <button class="btn btn-danger btn-sm" onclick="closeMarkup(false)">✖️</button>
+      <div class="markup-hint" id="markup-hint">Two fingers = zoom/move. Use Draw to open tools.</div>
+    </div>
+  </div>
+  <div id="draw-sheet-backdrop" class="draw-sheet-backdrop" onclick="closeDrawSheet()"></div>
+  <div id="draw-options" class="draw-options">
+    <div class="draw-sheet-title">✏️ <button class="btn btn-secondary btn-sm" onclick="closeDrawSheet()">✓</button></div>
+    <div class="draw-tool-grid icon-grid">
+      <button id="tool-draw" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('draw')" title="Pen">✏️</button>
+      <button id="tool-highlight" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('highlight')" title="Highlight">🟨</button>
+      <button id="tool-line" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('line')" title="Line">━</button>
+      <button id="tool-arrow" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('arrow')" title="Arrow">➜</button>
+      <button id="tool-dimension" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('dimension')" title="Dimension">↔</button>
+      <button id="tool-rect" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('rect')" title="Box">□</button>
+      <button id="tool-circle" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('circle')" title="Circle">○</button>
+      <button id="tool-eraser" class="btn btn-secondary btn-sm draw-icon-btn" onclick="setDrawTool('eraser')" title="Eraser">⌫</button>
+    </div>
+    <div class="draw-settings icon-only-settings">
+      <button class="btn btn-secondary btn-sm" title="Color"><input type="color" id="markup-color" value="#ff0000" aria-label="Color"></button>
+      <button class="btn btn-secondary btn-sm" onclick="openSizePanel()" title="Size">●</button>
+    </div>
+    <div id="size-panel-backdrop" class="size-panel-backdrop" onclick="closeSizePanel()"></div>
+    <div id="size-panel" class="size-panel">
+      <div class="size-panel-title">● <button class="btn btn-secondary btn-sm" onclick="closeSizePanel()">✓</button></div>
+      <label class="size-radio"><input type="radio" name="markup-size-radio" value="3"> <span class="dot dot-s"></span></label>
+      <label class="size-radio"><input type="radio" name="markup-size-radio" value="6" checked> <span class="dot dot-m"></span></label>
+      <label class="size-radio"><input type="radio" name="markup-size-radio" value="10"> <span class="dot dot-l"></span></label>
+      <label class="size-radio"><input type="radio" name="markup-size-radio" value="16"> <span class="dot dot-xl"></span></label>
+    </div>
+  </div>
+  <div class="markup-body" id="markup-body">
+    <div class="markup-canvas-wrap" id="markup-canvas-wrap"><canvas id="markup-canvas"></canvas></div>
+  </div>
+  <div id="note-sheet-backdrop" class="note-sheet-backdrop" onclick="closeNoteSheet()"></div>
+  <div id="note-sheet" class="note-sheet">
+    <div class="note-sheet-title">📝 <button class="btn btn-secondary btn-sm" onclick="closeNoteSheet()">✓</button></div>
+    <div class="note-actions">
+      <button id="voice-note-btn" class="btn btn-secondary" onclick="openKeyboardVoiceNote()" title="Open keyboard voice typing">🎤</button>
+      <span id="voice-note-status" class="text-sm text-gray">Tap 🎤 to open keyboard. Then tap your keyboard mic.</span>
+    </div>
+    <textarea id="markup-note" onclick="this.focus()" onpointerdown="this.focus()" inputmode="text" enterkeyhint="done" autocomplete="on" autocapitalize="sentences" placeholder="Type note here, or tap 🎤 then use the microphone on your keyboard..."></textarea>
+    <div class="voice-warning">This uses the phone keyboard voice typing. If the keyboard does not open, tap inside the note box once, then tap the mic on Samsung Keyboard / Gboard.</div>
+    <button class="btn btn-success btn-lg" style="margin-top:10px" onclick="saveMarkup()">✅ Markup & Note</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- HIDDEN FILE INPUTS for camera/gallery -->
+<!-- File inputs must NOT use display:none - iOS Safari blocks .click() on hidden inputs.
+     Use position:absolute + opacity:0 + pointer-events:none instead. -->
+<input type="file" id="camera-input" accept="image/*" capture="environment"
+  style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"
+  onchange="handlePhotoInput(event,'camera')">
+<input type="file" id="gallery-input" accept="image/*" multiple
+  style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"
+  onchange="handlePhotoInput(event,'gallery')">
+
+<script>
+// ============================================================
+// SERVER SETUP HELPERS REMOVED
+// ============================================================
+function saveServerSettings(){ showToast('Disabled'); }
+function clearServerSettings(){}
+async function testServerSettings(){ showToast('Disabled'); }
+function connectGoogleDriveDirect(){
+  if(window.ctSetStorageMode){ window.ctSetStorageMode('drive'); }
+  if(window.connectGoogleDrive){ window.connectGoogleDrive(); }
+  else { showToast('Opening Drive sign in...'); }
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  project: null,       // { name, date, units, locations, items, columns, data }
+  currentStep: 0,
+  setupData: {},
+  currentUnitId: null,
+  reportType: null,
+  pendingPhotoKey: null,  // { unitId, location, item }
+  markup: null
+};
+
+const STEPS = ['project-info', 'units', 'locations', 'items', 'columns'];
+const STEP_LABELS = ['Project Info', 'Units', 'Locations', 'Items', 'Columns'];
+const DEFAULT_STATUS_OPTIONS = ['Not Started', 'In Progress', 'Complete', 'N/A', 'Issue'];
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById(id);
+  if (page) page.classList.add('active');
+}
+
+function goHome() {
+  showPage('home-page');
+}
+
+function startNewProject() {
+  state.setupData = {
+    name: '', date: new Date().toISOString().slice(0,10),
+    units: [], locations: [], items: [], columns: [...DEFAULT_STATUS_OPTIONS]
+  };
+  state.currentStep = 0;
+  showPage('setup-page');
+  renderStep();
+}
+
+function editSetup() {
+  // Pre-populate setupData from existing project
+  state.setupData = {
+    name: state.project.name,
+    date: state.project.date,
+    units: [...state.project.units],
+    locations: [...state.project.locations],
+    items: [...state.project.items],
+    columns: [...state.project.columns]
+  };
+  state.currentStep = 0;
+  renderStep();
+}
+
+// ============================================================
+// SETUP WIZARD
+// ============================================================
+function renderStep() {
+  const step = STEPS[state.currentStep];
+  document.getElementById('setup-title').textContent = STEP_LABELS[state.currentStep];
+  
+  // Step dots
+  const dots = document.getElementById('step-dots');
+  dots.innerHTML = STEPS.map((s, i) => {
+    let cls = 'step-dot';
+    if (i < state.currentStep) cls += ' done';
+    else if (i === state.currentStep) cls += ' active';
+    return `<div class="${cls}" onclick="jumpToStep(${i})"></div>`;
+  }).join('');
+  
+  // Back button visibility
+  document.getElementById('step-back-btn').style.display = state.currentStep === 0 ? 'none' : '';
+  
+  // Last step: change button text
+  const isLast = state.currentStep === STEPS.length - 1;
+  document.getElementById('step-next-btn').textContent = isLast ? '✅ Build Project' : 'Next →';
+  
+  // Render content
+  const content = document.getElementById('setup-content');
+  switch(step) {
+    case 'project-info': renderStepProjectInfo(content); break;
+    case 'units': renderStepTags(content, 'units', 'Units', 'e.g. Unit 101, Unit 102, Building A'); break;
+    case 'locations': renderStepTags(content, 'locations', 'Locations (per unit)', 'e.g. Kitchen, Bathroom, Living Room'); break;
+    case 'items': renderStepTags(content, 'items', 'Items (per location)', 'e.g. Drywall, Paint, Flooring'); break;
+    case 'columns': renderStepColumns(content); break;
+  }
+}
+
+function renderStepProjectInfo(content) {
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-title">Project Information</div>
+      <div class="form-group">
+        <label class="form-label">Project Name *</label>
+        <input class="form-input" id="proj-name" type="text" placeholder="e.g. Riverside Condos Phase 2" value="${esc(state.setupData.name)}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="proj-date" type="date" value="${state.setupData.date}">
+      </div>
+    </div>
+  `;
+}
+
+function renderStepTags(content, field, label, placeholder) {
+  const tags = state.setupData[field] || [];
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-title">${label}</div>
+      <p class="text-sm text-gray" style="margin-bottom:12px">Type a name and press Enter or comma to add. Tap ✕ to remove.</p>
+      <div class="tags-container" id="tags-container-${field}">
+        ${tags.map(t => tagHTML(t, field)).join('')}
+        <input class="tags-input" id="tags-input-${field}" placeholder="${placeholder}" 
+          onkeydown="handleTagKey(event,'${field}')" 
+          onblur="commitTag('${field}')">
+      </div>
+      <p class="tags-hint">Press Enter or comma to add each item</p>
+    </div>
+  `;
+}
+
+function tagHTML(text, field) {
+  return `<span class="tag">${esc(text)}<button class="tag-remove" onclick="removeTag('${field}','${esc(text)}')">×</button></span>`;
+}
+
+function handleTagKey(e, field) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    commitTag(field);
+  }
+}
+
+function commitTag(field) {
+  const input = document.getElementById(`tags-input-${field}`);
+  if (!input) return;
+  const val = input.value.replace(/,/g,'').trim();
+  if (!val) return;
+  if (!state.setupData[field].includes(val)) {
+    state.setupData[field].push(val);
+    const container = document.getElementById(`tags-container-${field}`);
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.innerHTML = `${esc(val)}<button class="tag-remove" onclick="removeTag('${field}','${esc(val)}')">×</button>`;
+    container.insertBefore(span, input);
+  }
+  input.value = '';
+}
+
+function removeTag(field, val) {
+  state.setupData[field] = state.setupData[field].filter(t => t !== val);
+  renderStep();
+}
+
+function renderStepColumns(content) {
+  const cols = state.setupData.columns || [];
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-title">Status / Tracking Columns</div>
+      <p class="text-sm text-gray" style="margin-bottom:12px">These are the status options available for each item in every unit.</p>
+      <div class="tags-container" id="tags-container-columns">
+        ${cols.map(t => tagHTML(t, 'columns')).join('')}
+        <input class="tags-input" id="tags-input-columns" placeholder="e.g. In Progress, Complete" 
+          onkeydown="handleTagKey(event,'columns')" onblur="commitTag('columns')">
+      </div>
+      <p class="tags-hint">Press Enter or comma to add each status option</p>
+    </div>
+  `;
+}
+
+function jumpToStep(i) {
+  if (i <= state.currentStep) {
+    collectCurrentStep();
+    state.currentStep = i;
+    renderStep();
+  }
+}
+
+function collectCurrentStep() {
+  const step = STEPS[state.currentStep];
+  if (step === 'project-info') {
+    const n = document.getElementById('proj-name');
+    const d = document.getElementById('proj-date');
+    if (n) state.setupData.name = n.value.trim();
+    if (d) state.setupData.date = d.value;
+  } else if (['units','locations','items','columns'].includes(step)) {
+    commitTag(step);
+  }
+}
+
+function stepNext() {
+  collectCurrentStep();
+  if (state.currentStep === 0 && !state.setupData.name) {
+    showToast('Please enter a project name');
+    return;
+  }
+  if (state.currentStep < STEPS.length - 1) {
+    state.currentStep++;
+    renderStep();
+  } else {
+    buildProject();
+  }
+}
+
+function stepBack() {
+  collectCurrentStep();
+  if (state.currentStep > 0) {
+    state.currentStep--;
+    renderStep();
+  }
+}
+
+// ============================================================
+// PROJECT BUILD
+// ============================================================
+function buildProject() {
+  const sd = state.setupData;
+  if (!sd.name) { showToast('Project name required'); return; }
+
+  const isNew = !state.project;
+  if (isNew) {
+    state.project = {
+      name: sd.name, date: sd.date,
+      units: sd.units, locations: sd.locations,
+      items: sd.items, columns: sd.columns,
+      data: {}
+    };
+  } else {
+    // Update metadata but PRESERVE existing data
+    state.project.name = sd.name;
+    state.project.date = sd.date;
+    state.project.units = sd.units;
+    state.project.locations = sd.locations;
+    state.project.items = sd.items;
+    state.project.columns = sd.columns;
+  }
+
+  // Ensure data structure for all unit/location/item combos
+  for (const unit of sd.units) {
+    if (!state.project.data[unit]) state.project.data[unit] = {};
+    for (const loc of sd.locations) {
+      if (!state.project.data[unit][loc]) state.project.data[unit][loc] = {};
+      for (const item of sd.items) {
+        if (!state.project.data[unit][loc][item]) {
+          state.project.data[unit][loc][item] = { status: '', notes: '', photos: [] };
+        }
+      }
+    }
+  }
+
+  showPage('dashboard-page');
+  renderDashboard();
+  showToast('Project built successfully ✓');
+}
+
+function rebuildProject() {
+  if (!state.project) return;
+  if (!confirm('Rebuild project? Existing data will be preserved.')) return;
+  editSetup();
+  showPage('setup-page');
+  renderStep();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  if (!state.project) return;
+  const p = state.project;
+  document.getElementById('dashboard-title').textContent = p.name;
+  
+  // Info card
+  document.getElementById('project-info-body').innerHTML = `
+    <div class="flex gap-2" style="flex-wrap:wrap">
+      <span class="badge badge-gray">📅 ${p.date}</span>
+      <span class="badge badge-gray">🏠 ${p.units.length} units</span>
+      <span class="badge badge-gray">📍 ${p.locations.length} locations</span>
+      <span class="badge badge-gray">🔧 ${p.items.length} items</span>
+    </div>
+  `;
+  
+  // Units count
+  document.getElementById('units-count').textContent = p.units.length;
+  
+  // Units list
+  const list = document.getElementById('units-list');
+  if (!p.units.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🏠</div><p>No units defined yet.</p></div>';
+    return;
+  }
+  list.innerHTML = p.units.map(unit => {
+    const { done, total } = getUnitProgress(unit);
+    const pct = total ? Math.round(done/total*100) : 0;
+    return `
+      <div class="unit-card" onclick="openUnit('${esc(unit)}')">
+        <div class="unit-card-info">
+          <div class="unit-card-name">${esc(unit)}</div>
+          <div class="unit-card-meta">${done}/${total} items tracked</div>
+          <div class="unit-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+        <div class="unit-card-arrow">›</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getUnitProgress(unitName) {
+  const p = state.project;
+  let done = 0, total = 0;
+  for (const loc of p.locations) {
+    for (const item of p.items) {
+      total++;
+      const d = p.data[unitName]?.[loc]?.[item];
+      if (d && d.status && d.status !== 'Not Started' && d.status !== '') done++;
+    }
+  }
+  return { done, total };
+}
+
+// ============================================================
+// UNIT DETAIL
+// ============================================================
+function openUnit(unitName) {
+  state.currentUnitId = unitName;
+  const page = document.getElementById('unit-detail-page');
+  document.getElementById('unit-detail-title').textContent = unitName;
+  renderUnitDetail(unitName);
+  page.classList.add('active');
+}
+
+function closeUnit() {
+  document.getElementById('unit-detail-page').classList.remove('active');
+  state.currentUnitId = null;
+  renderDashboard();
+}
+
+function renderUnitDetail(unitName) {
+  const p = state.project;
+  const container = document.getElementById('unit-detail-content');
+  
+  if (!p.locations.length || !p.items.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><p>No locations or items defined.</p></div>';
+    return;
+  }
+
+  let html = '<div class="table-wrapper"><table>';
+  // Header
+  html += '<thead><tr><th>Location</th><th>Item</th><th>Status</th><th>Notes</th><th>Photos</th></tr></thead><tbody>';
+  
+  for (const loc of p.locations) {
+    for (let i = 0; i < p.items.length; i++) {
+      const item = p.items[i];
+      const key = `${unitName}|||${loc}|||${item}`;
+      const d = p.data[unitName]?.[loc]?.[item] || { status: '', notes: '', photos: [] };
+      const isFirstRow = i === 0;
+      
+      html += `<tr>`;
+      if (isFirstRow) {
+        html += `<td class="location-cell" rowspan="${p.items.length}">${esc(loc)}</td>`;
+      }
+      html += `<td class="item-cell">${esc(item)}</td>`;
+      
+      // Status
+      const opts = p.columns.map(c => `<option value="${esc(c)}" ${d.status===c?'selected':''}>${esc(c)}</option>`).join('');
+      html += `<td><select class="status-select" onchange="updateField('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}','status',this.value)">
+        <option value="">-- Select --</option>${opts}</select></td>`;
+      
+      // Notes
+      html += `<td><textarea class="notes-input" placeholder="Notes..." 
+        onchange="updateField('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}','notes',this.value)"
+        oninput="updateField('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}','notes',this.value)">${esc(d.notes||'')}</textarea></td>`;
+      
+      // Photos
+      html += `<td class="photo-cell">${renderPhotoCell(unitName, loc, item, d.photos||[])}</td>`;
+      html += `</tr>`;
+    }
+  }
+  
+  html += '</tbody></table></div>';
+  container.innerHTML = html;
+}
+
+function renderPhotoCell(unitName, loc, item, photos) {
+  const key = `${unitName}|||${loc}|||${item}`;
+  const safeKey = btoa(encodeURIComponent(key));
+  
+  let thumbs = '';
+  if (photos && photos.length) {
+    thumbs = `<div class="photo-thumbs">` + photos.map((photo, idx) => `
+      <div class="photo-thumb-wrap">
+        <img class="photo-thumb" src="${photo}" alt="Photo ${idx+1}" onclick="openLightbox('${safeKey}',${idx})">
+        <button class="photo-remove-btn" onclick="removePhoto('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}',${idx})" title="Remove">✕</button>
+        <button class="photo-btn" style="margin-top:4px;padding:4px 6px;font-size:11px" onclick="openMarkup('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}',${idx})">✏️ / Markup</button>
+      </div>
+    `).join('') + '</div>';
+  }
+  
+  return `${thumbs}
+    <div class="photo-btns">
+      <button class="photo-btn photo-btn-camera" onclick="triggerCamera('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}')">📷 Take Photo</button>
+      <button class="photo-btn photo-btn-gallery" onclick="triggerGallery('${escKey(unitName)}','${escKey(loc)}','${escKey(item)}')">🖼 Gallery</button>
+    </div>`;
+}
+
+function updateField(unitName, loc, item, field, value) {
+  unitName = decodeKey(unitName);
+  loc = decodeKey(loc);
+  item = decodeKey(item);
+  if (!state.project.data[unitName]) state.project.data[unitName] = {};
+  if (!state.project.data[unitName][loc]) state.project.data[unitName][loc] = {};
+  if (!state.project.data[unitName][loc][item]) state.project.data[unitName][loc][item] = { status:'', notes:'', photos:[] };
+  state.project.data[unitName][loc][item][field] = value;
+}
+
+// ============================================================
+// PHOTOS
+// ============================================================
+function triggerCamera(unitName, loc, item) {
+  state.pendingPhotoKey = { unitName: decodeKey(unitName), loc: decodeKey(loc), item: decodeKey(item) };
+  const input = document.getElementById('camera-input');
+  input.value = '';
+  input.click();
+}
+
+function triggerGallery(unitName, loc, item) {
+  state.pendingPhotoKey = { unitName: decodeKey(unitName), loc: decodeKey(loc), item: decodeKey(item) };
+  const input = document.getElementById('gallery-input');
+  input.value = '';
+  input.click();
+}
+
+function handlePhotoInput(event, source) {
+  const files = Array.from(event.target.files || []);
+  if (!files.length || !state.pendingPhotoKey) return;
+  const { unitName, loc, item } = state.pendingPhotoKey;
+  
+  const readers = files.map(file => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  }));
+  
+  Promise.all(readers).then(dataURLs => {
+    const valid = dataURLs.filter(Boolean);
+    if (!valid.length) { showToast('Could not read photos'); return; }
+    
+    if (!state.project.data[unitName]) state.project.data[unitName] = {};
+    if (!state.project.data[unitName][loc]) state.project.data[unitName][loc] = {};
+    if (!state.project.data[unitName][loc][item]) state.project.data[unitName][loc][item] = { status:'', notes:'', photos:[] };
+    
+    const record = state.project.data[unitName][loc][item];
+    record.photos = [...(record.photos || []), ...valid];
+    
+    const startIdx = (record.photos.length - valid.length);
+    showToast(`${valid.length} photo${valid.length>1?'s':''} added ✓`);
+    state.pendingPhotoKey = null;
+    
+    // Re-render unit detail to show thumbs, then open markup for the newest photo.
+    if (state.currentUnitId) renderUnitDetail(state.currentUnitId);
+    if (valid.length === 1) setTimeout(() => openMarkup(escKey(unitName), escKey(loc), escKey(item), startIdx), 150);
+  });
+}
+
+
+// ============================================================
+// PHOTO MARKUP
+// ============================================================
+let markupHistory = [];
+let markupMode = 'draw';
+let markupTool = 'draw';
+let isDrawing = false;
+let lastPt = null;
+let shapeStart = null;
+let shapeBase = null;
+let markupZoom = 1;
+let gesture = null;
+let markupBaseDataURL = null;
+let voiceRecognition = null;
+let voiceNoteActive = false;
+
+function markupColor() {
+  const el = document.getElementById('markup-color');
+  return el ? el.value : '#ff0000';
+}
+function markupSize() {
+  const el = document.querySelector('input[name="markup-size-radio"]:checked');
+  return el ? Number(el.value || 6) : 6;
+}
+function openSizePanel() {
+  const panel = document.getElementById('size-panel');
+  const back = document.getElementById('size-panel-backdrop');
+  if (panel) panel.classList.add('active');
+  if (back) back.classList.add('active');
+}
+function closeSizePanel() {
+  const panel = document.getElementById('size-panel');
+  const back = document.getElementById('size-panel-backdrop');
+  if (panel) panel.classList.remove('active');
+  if (back) back.classList.remove('active');
+}
+function setMarkupMode(mode) {
+  markupMode = mode;
+  document.querySelectorAll('.markup-main-tools button[id^="mode-"]').forEach(btn => btn.classList.remove('active-tool'));
+  const active = document.getElementById('mode-' + mode);
+  if (active) active.classList.add('active-tool');
+
+  if (mode !== 'draw') closeDrawSheet();
+  markupTool = mode === 'draw' ? (markupTool || 'draw') : mode;
+
+  const hint = document.getElementById('markup-hint');
+  const labels = {
+    draw: 'Draw mode. Tap Draw to choose Pen, Highlight, Line, Arrow, Dimension, Box, Circle, or Eraser. Two fingers = zoom/move.',
+    text: 'Text: tap the photo and type your label. Two fingers = zoom/move.'
+  };
+  if (hint) hint.textContent = labels[mode] || 'Markup mode';
+}
+function openDrawSheet() {
+  setMarkupMode('draw');
+  const sheet = document.getElementById('draw-options');
+  const backdrop = document.getElementById('draw-sheet-backdrop');
+  if (sheet) sheet.classList.add('active');
+  if (backdrop) backdrop.classList.add('active');
+  updateDrawToolButtons();
+}
+function closeDrawSheet() {
+  const sheet = document.getElementById('draw-options');
+  const backdrop = document.getElementById('draw-sheet-backdrop');
+  if (sheet) sheet.classList.remove('active');
+  if (backdrop) backdrop.classList.remove('active');
+}
+
+function openNoteSheet() {
+  const sheet = document.getElementById('note-sheet');
+  const backdrop = document.getElementById('note-sheet-backdrop');
+  if (sheet) sheet.classList.add('active');
+  if (backdrop) backdrop.classList.add('active');
+  setTimeout(() => { const n = document.getElementById('markup-note'); if (n) n.focus(); }, 180);
+}
+function closeNoteSheet() {
+  const sheet = document.getElementById('note-sheet');
+  const backdrop = document.getElementById('note-sheet-backdrop');
+  if (sheet) sheet.classList.remove('active');
+  if (backdrop) backdrop.classList.remove('active');
+  if (voiceRecognition && voiceNoteActive) { try { voiceRecognition.stop(); } catch(e) {} }
+}
+function updateDrawToolButtons() {
+  document.querySelectorAll('.draw-tool-grid button[id^="tool-"]').forEach(btn => btn.classList.remove('active-tool'));
+  const active = document.getElementById('tool-' + markupTool);
+  if (active) active.classList.add('active-tool');
+}
+function setDrawTool(tool) {
+  markupMode = 'draw';
+  markupTool = tool;
+  setMarkupMode('draw');
+  updateDrawToolButtons();
+  closeDrawSheet();
+}
+
+function applyMarkupZoom() {
+  const canvas = document.getElementById('markup-canvas');
+  const wrap = document.getElementById('markup-canvas-wrap');
+  if (!canvas || !wrap) return;
+  canvas.style.transform = `scale(${markupZoom})`;
+  wrap.style.width = Math.ceil(canvas.width * markupZoom + 40) + 'px';
+  wrap.style.height = Math.ceil(canvas.height * markupZoom + 40) + 'px';
+}
+function touchDistance(touches) {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+function touchCenter(touches) {
+  return { x: (touches[0].clientX + touches[1].clientX) / 2, y: (touches[0].clientY + touches[1].clientY) / 2 };
+}
+function startGesture(e) {
+  const body = document.getElementById('markup-body');
+  if (!body || !e.touches || e.touches.length < 2) return;
+  const c = touchCenter(e.touches);
+  gesture = {
+    dist: touchDistance(e.touches),
+    zoom: markupZoom,
+    center: c,
+    scrollLeft: body.scrollLeft,
+    scrollTop: body.scrollTop
+  };
+  isDrawing = false;
+  lastPt = null;
+}
+function moveGesture(e) {
+  const body = document.getElementById('markup-body');
+  if (!body || !gesture || !e.touches || e.touches.length < 2) return;
+  e.preventDefault();
+  const oldZoom = markupZoom;
+  const newDist = touchDistance(e.touches);
+  const c = touchCenter(e.touches);
+  markupZoom = Math.max(0.4, Math.min(5, gesture.zoom * (newDist / Math.max(1, gesture.dist))));
+  applyMarkupZoom();
+  const scaleRatio = oldZoom ? markupZoom / oldZoom : 1;
+  body.scrollLeft = (body.scrollLeft + body.clientWidth / 2) * scaleRatio - body.clientWidth / 2 - (c.x - gesture.center.x);
+  body.scrollTop = (body.scrollTop + body.clientHeight / 2) * scaleRatio - body.clientHeight / 2 - (c.y - gesture.center.y);
+}
+function endGesture(e) {
+  if (!e.touches || e.touches.length < 2) gesture = null;
+}
+
+function openMarkup(unitName, loc, item, idx) {
+  unitName = decodeKey(unitName); loc = decodeKey(loc); item = decodeKey(item);
+  const record = state.project.data[unitName]?.[loc]?.[item];
+  if (!record || !record.photos || !record.photos[idx]) return;
+  state.markup = { unitName, loc, item, idx };
+  markupHistory = [];
+  markupMode = 'draw';
+  markupTool = 'draw';
+  gesture = null;
+  const modal = document.getElementById('markup-modal');
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  img.onload = () => {
+    const maxCanvasW = 1400;
+    const rawScale = Math.min(1, maxCanvasW / Math.max(img.width, img.height));
+    canvas.width = Math.max(1, Math.round(img.width * rawScale));
+    canvas.height = Math.max(1, Math.round(img.height * rawScale));
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    markupBaseDataURL = canvas.toDataURL('image/jpeg', 0.92);
+    markupHistory.push(markupBaseDataURL);
+    document.getElementById('markup-note').value = record.photoNotes?.[idx] || '';
+    updateDrawToolButtons();
+    closeDrawSheet();
+    modal.classList.add('active');
+    const body = document.getElementById('markup-body');
+    const fitW = (window.innerWidth - 12) / canvas.width;
+    const fitH = (window.innerHeight - 130) / canvas.height;
+    markupZoom = Math.max(0.35, Math.min(4, Math.min(fitW, fitH)));
+    applyMarkupZoom();
+    setMarkupMode('draw');
+    if (body) {
+      setTimeout(() => {
+        body.scrollLeft = Math.max(0, (canvas.width * markupZoom - body.clientWidth) / 2);
+        body.scrollTop = Math.max(0, (canvas.height * markupZoom - body.clientHeight) / 2);
+      }, 80);
+    }
+  };
+  img.src = record.photos[idx];
+}
+
+function closeMarkup(save) {
+  if (voiceRecognition && voiceNoteActive) { try { voiceRecognition.stop(); } catch(e) {} }
+  closeDrawSheet();
+  closeNoteSheet();
+  document.getElementById('markup-modal').classList.remove('active');
+  if (!save) state.markup = null;
+}
+
+function getCanvasPoint(e) {
+  const canvas = document.getElementById('markup-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: (t.clientX - rect.left) * (canvas.width / rect.width), y: (t.clientY - rect.top) * (canvas.height / rect.height) };
+}
+
+function restoreCanvasFrom(dataUrl, after) {
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0,canvas.width,canvas.height); if (after) after(); };
+  img.src = dataUrl;
+}
+
+function drawArrowHead(ctx, from, to, size) {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const head = Math.max(12, size * 3);
+  ctx.beginPath();
+  ctx.moveTo(to.x, to.y);
+  ctx.lineTo(to.x - head * Math.cos(angle - Math.PI / 6), to.y - head * Math.sin(angle - Math.PI / 6));
+  ctx.moveTo(to.x, to.y);
+  ctx.lineTo(to.x - head * Math.cos(angle + Math.PI / 6), to.y - head * Math.sin(angle + Math.PI / 6));
+  ctx.stroke();
+}
+function drawDoubleArrow(ctx, from, to, size) {
+  ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+  drawArrowHead(ctx, from, to, size);
+  drawArrowHead(ctx, to, from, size);
+}
+
+function drawShapePreview(from, to, commit, label) {
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  const color = markupTool === 'highlight' ? 'rgba(255, 230, 0, 0.35)' : markupColor();
+  const size = markupSize();
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = markupTool === 'highlight' ? Math.max(14, size * 3) : size;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (markupTool === 'line' || markupTool === 'arrow') {
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+    if (markupTool === 'arrow') drawArrowHead(ctx, from, to, size);
+  } else if (markupTool === 'rect') {
+    ctx.strokeRect(from.x, from.y, to.x - from.x, to.y - from.y);
+  } else if (markupTool === 'circle') {
+    const cx = (from.x + to.x) / 2, cy = (from.y + to.y) / 2;
+    const rx = Math.abs(to.x - from.x) / 2, ry = Math.abs(to.y - from.y) / 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  } else if (markupTool === 'dimension') {
+    drawDoubleArrow(ctx, from, to, size);
+    if (label) {
+      const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
+      const fontSize = Math.max(18, size * 4);
+      ctx.font = `bold ${fontSize}px Arial`;
+      ctx.lineWidth = Math.max(3, size / 1.5);
+      ctx.strokeStyle = 'white';
+      ctx.fillStyle = color;
+      ctx.strokeText(label, mx + 8, my - 8);
+      ctx.fillText(label, mx + 8, my - 8);
+    }
+  }
+  ctx.restore();
+  if (commit) markupHistory.push(canvas.toDataURL('image/jpeg', 0.92));
+}
+
+function eraseMarkupOnly(from, to) {
+  // Eraser should restore the original photo area, not paint white over the photo.
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  if (!markupBaseDataURL) return;
+  const baseImg = new Image();
+  baseImg.onload = () => {
+    const size = Math.max(18, markupSize() * 3);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dist = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+    const steps = Math.ceil(dist / (size / 2));
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const x = from.x + dx * (i / steps);
+      const y = from.y + dy * (i / steps);
+      ctx.moveTo(x + size, y);
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+    }
+    ctx.clip();
+    ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  };
+  baseImg.src = markupBaseDataURL;
+}
+
+function startMarkupDraw(e) {
+  if (!state.markup) return;
+  if (e.touches && e.touches.length >= 2) { e.preventDefault(); startGesture(e); return; }
+  e.preventDefault();
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  const p = getCanvasPoint(e);
+  if (markupMode === 'text') {
+    const text = prompt('Text to place on photo:');
+    if (text) {
+      const size = Math.max(18, markupSize() * 4);
+      ctx.font = `bold ${size}px Arial`;
+      ctx.lineWidth = Math.max(3, markupSize() / 1.5);
+      ctx.strokeStyle = 'white';
+      ctx.fillStyle = markupColor();
+      ctx.strokeText(text, p.x, p.y);
+      ctx.fillText(text, p.x, p.y);
+      markupHistory.push(canvas.toDataURL('image/jpeg', 0.92));
+    }
+    return;
+  }
+  isDrawing = true;
+  lastPt = p;
+  shapeStart = p;
+  shapeBase = ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function moveMarkupDraw(e) {
+  if (e.touches && e.touches.length >= 2) { moveGesture(e); return; }
+  if (!isDrawing || !lastPt) return;
+  e.preventDefault();
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  const p = getCanvasPoint(e);
+  if (['line','arrow','rect','circle','dimension'].includes(markupTool)) {
+    if (shapeBase) ctx.putImageData(shapeBase, 0, 0);
+    drawShapePreview(shapeStart, p, false);
+    return;
+  }
+  if (markupTool === 'eraser') {
+    eraseMarkupOnly(lastPt, p);
+    lastPt = p;
+    return;
+  }
+  ctx.save();
+  ctx.strokeStyle = markupTool === 'highlight' ? 'rgba(255, 230, 0, 0.35)' : markupColor();
+  ctx.lineWidth = markupTool === 'highlight' ? Math.max(14, markupSize() * 3) : markupSize();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(lastPt.x, lastPt.y);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  ctx.restore();
+  lastPt = p;
+}
+
+function endMarkupDraw(e) {
+  if (gesture) { endGesture(e); if (gesture) return; }
+  if (!isDrawing) return;
+  e.preventDefault();
+  const p = e.changedTouches ? getCanvasPoint({ touches: [e.changedTouches[0]] }) : (lastPt || shapeStart);
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  if (['line','arrow','rect','circle'].includes(markupTool)) {
+    if (shapeBase) ctx.putImageData(shapeBase, 0, 0);
+    drawShapePreview(shapeStart, p, true);
+  } else if (markupTool === 'dimension') {
+    const label = prompt('Dimension text (example: 3\'-6", 42", 1.5%)') || '';
+    if (shapeBase) ctx.putImageData(shapeBase, 0, 0);
+    drawShapePreview(shapeStart, p, true, label);
+  } else {
+    markupHistory.push(canvas.toDataURL('image/jpeg', 0.92));
+  }
+  isDrawing = false;
+  lastPt = null;
+  shapeStart = null;
+  shapeBase = null;
+}
+
+function undoMarkup() {
+  const canvas = document.getElementById('markup-canvas');
+  const ctx = canvas.getContext('2d');
+  if (markupHistory.length <= 1) return;
+  markupHistory.pop();
+  const img = new Image();
+  img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0,canvas.width,canvas.height); };
+  img.src = markupHistory[markupHistory.length - 1];
+}
+
+function clearMarkup() {
+  const first = markupBaseDataURL || markupHistory[0];
+  if (!first) return;
+  markupHistory = [first];
+  restoreCanvasFrom(first);
+}
+
+
+function openKeyboardVoiceNote() {
+  // Browser pages cannot press the keyboard microphone button for security reasons.
+  // This function only opens/focuses the phone keyboard so the user can tap the keyboard mic.
+  const sheet = document.getElementById('note-sheet');
+  const back = document.getElementById('note-sheet-backdrop');
+  if (sheet) sheet.classList.add('active');
+  if (back) back.classList.add('active');
+  const note = document.getElementById('markup-note');
+  const status = document.getElementById('voice-note-status');
+  if (!note) return;
+  note.readOnly = false;
+  note.disabled = false;
+  note.style.pointerEvents = 'auto';
+  note.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const focusNow = () => {
+    try { note.focus({ preventScroll: false }); } catch(e) { try { note.focus(); } catch(_) {} }
+    const len = note.value.length;
+    try { note.setSelectionRange(len, len); } catch(e) {}
+    try { if (navigator.virtualKeyboard && navigator.virtualKeyboard.show) navigator.virtualKeyboard.show(); } catch(e) {}
+  };
+  focusNow();
+  setTimeout(focusNow, 80);
+  setTimeout(focusNow, 250);
+  if (status) status.textContent = 'Keyboard should be open. Now tap the mic icon on Samsung Keyboard / Gboard.';
+  showToast('Tap the keyboard mic');
+}
+
+function requestMicrophoneAccess() { openKeyboardVoiceNote(); return true; }
+function toggleVoiceNote() { openKeyboardVoiceNote(); }
+function startVoiceRecognition() { openKeyboardVoiceNote(); }
+
+function saveMarkup() {
+  if (!state.markup) return;
+  const { unitName, loc, item, idx } = state.markup;
+  const record = state.project.data[unitName]?.[loc]?.[item];
+  if (!record) return;
+  const canvas = document.getElementById('markup-canvas');
+  record.photos[idx] = canvas.toDataURL('image/jpeg', 0.9);
+  const note = document.getElementById('markup-note').value.trim();
+  if (!record.photoNotes) record.photoNotes = [];
+  record.photoNotes[idx] = note;
+  if (note && !(record.notes || '').includes(note)) {
+    record.notes = [record.notes || '', `Photo note: ${note}`].filter(Boolean).join('\n');
+  }
+  closeMarkup(true);
+  state.markup = null;
+  if (state.currentUnitId) renderUnitDetail(state.currentUnitId);
+  showToast('Markup saved ✓');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const canvas = document.getElementById('markup-canvas');
+  if (!canvas) return;
+  canvas.addEventListener('mousedown', startMarkupDraw);
+  canvas.addEventListener('mousemove', moveMarkupDraw);
+  canvas.addEventListener('mouseup', endMarkupDraw);
+  canvas.addEventListener('mouseleave', endMarkupDraw);
+  canvas.addEventListener('touchstart', startMarkupDraw, { passive:false });
+  canvas.addEventListener('touchmove', moveMarkupDraw, { passive:false });
+  canvas.addEventListener('touchend', endMarkupDraw, { passive:false });
+  canvas.addEventListener('touchcancel', endMarkupDraw, { passive:false });
+});
+
+function removePhoto(unitName, loc, item, idx) {
+  unitName = decodeKey(unitName); loc = decodeKey(loc); item = decodeKey(item);
+  const record = state.project.data[unitName]?.[loc]?.[item];
+  if (!record) return;
+  if (!confirm('Remove this photo?')) return;
+  record.photos.splice(idx, 1);
+  if (record.photoNotes) record.photoNotes.splice(idx, 1);
+  if (state.currentUnitId) renderUnitDetail(state.currentUnitId);
+}
+
+// Lightbox
+let lightboxKey = null;
+function openLightbox(safeKey, idx) {
+  lightboxKey = { safeKey, idx };
+  try {
+    const key = decodeURIComponent(atob(safeKey));
+    const [unitName, loc, item] = key.split('|||');
+    const photos = state.project.data[unitName]?.[loc]?.[item]?.photos || [];
+    if (!photos[idx]) return;
+    document.getElementById('lightbox-img').src = photos[idx];
+    document.getElementById('lightbox').classList.add('active');
+  } catch(e) { console.error(e); }
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('active');
+  document.getElementById('lightbox-img').src = '';
+}
+
+// ============================================================
+// SAVE / OPEN
+// ============================================================
+async function saveProject() {
+  if (!state.project) { showToast('No project to save'); return; }
+  const json = JSON.stringify(state.project);
+  const fileName = `${state.project.name.replace(/[^a-z0-9]/gi,'_')}.ctproject`;
+  const blob = new Blob([json], { type: 'application/json' });
+
+  // Save As: Chrome/Edge on Android/Desktop can ask where to save.
+  // If the browser does not support Save As, it falls back to normal download.
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{ description: 'Construction Tracker Project', accept: { 'application/json': ['.ctproject', '.json'] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      showToast('Project saved as ✓');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') { showToast('Save canceled'); return; }
+      console.warn('Save picker failed, using download fallback', e);
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Project downloaded ✓');
+}
+
+function openProjectFile() {
+  document.getElementById('open-file-input').click();
+  return;
+}
+
+function loadProjectFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.name || !data.units) throw new Error('Invalid file');
+      // Ensure photos arrays exist
+      for (const unit of (data.units||[])) {
+        if (!data.data[unit]) data.data[unit] = {};
+        for (const loc of (data.locations||[])) {
+          if (!data.data[unit][loc]) data.data[unit][loc] = {};
+          for (const item of (data.items||[])) {
+            if (!data.data[unit][loc][item]) data.data[unit][loc][item] = { status:'', notes:'', photos:[] };
+            if (!data.data[unit][loc][item].photos) data.data[unit][loc][item].photos = [];
+          }
+        }
+      }
+      state.project = data;
+      showPage('dashboard-page');
+      renderDashboard();
+      showToast(`Opened: ${data.name} ✓`);
+    } catch(e) {
+      showToast('Error: Could not load file');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ============================================================
+// REPORTS
+// ============================================================
+function showReportsPage(type) {
+  state.reportType = type;
+  const titles = {
+    'pdf-progress': 'Progress Report',
+    'pdf-punch': 'Punch List Report',
+    'pdf-sub': 'Subcontractor Report'
+  };
+  document.getElementById('reports-title').textContent = titles[type] || 'Report';
+  
+  const list = document.getElementById('report-unit-list');
+  list.innerHTML = state.project.units.map(u => `
+    <div class="report-option">
+      <input type="checkbox" id="ru-${esc(u)}" value="${esc(u)}" checked>
+      <label for="ru-${esc(u)}">${esc(u)}</label>
+    </div>
+  `).join('');
+  
+  showPage('reports-page');
+}
+
+function selectAllUnits(val) {
+  document.querySelectorAll('#report-unit-list input[type=checkbox]').forEach(cb => cb.checked = val);
+}
+
+async function generateReport() {
+  const selectedUnits = Array.from(document.querySelectorAll('#report-unit-list input[type=checkbox]:checked')).map(cb => cb.value);
+  if (!selectedUnits.length) { showToast('Select at least one unit'); return; }
+  const includePhotos = document.getElementById('report-include-photos').value === 'yes';
+  
+  try {
+    const html = buildReportHTML(state.reportType, selectedUnits, includePhotos);
+    const reportName = `${state.project.name}_${state.reportType.replace('pdf-','')}_report`;
+
+    // Open the printable report in the browser instead of downloading an HTML file.
+    // On iPhone/Android the browser still requires the user to choose Save to Files / Save as PDF.
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const reportWindow = window.open(url, '_blank');
+
+    if (reportWindow) {
+      showToast('Report opened in browser — use Save as PDF / Save to Files');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
+    }
+
+    // If popup is blocked, open in the same browser tab so the report still opens.
+    showToast('Opening report in browser...');
+    window.location.href = url;
+  } catch(e) {
+    console.error(e);
+    showToast('Error generating report');
+  }
+}
+
+
+async function shareReport() {
+  const selectedUnits = Array.from(document.querySelectorAll('#report-unit-list input[type=checkbox]:checked')).map(cb => cb.value);
+  if (!selectedUnits.length) { showToast('Select at least one unit'); return; }
+  const includePhotos = document.getElementById('report-include-photos').value === 'yes';
+  try {
+    const html = buildReportHTML(state.reportType, selectedUnits, includePhotos);
+    const reportName = `${state.project.name}_${state.reportType.replace('pdf-','')}_report.html`;
+    const file = new File([html], reportName, { type: 'text/html' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      await navigator.share({ title: reportName.replace('.html',''), text: 'Construction tracker report. Open and choose Print / Save as PDF if PDF is needed.', files: [file] });
+      showToast('Share sheet opened ✓');
+      return;
+    }
+    if (navigator.share) {
+      await navigator.share({ title: reportName.replace('.html',''), text: 'Construction tracker report is ready. Use Open PDF Report, then Save as PDF.' });
+      showToast('Share sheet opened ✓');
+      return;
+    }
+    showToast('Share not supported here — opening report');
+    generateReport();
+  } catch(e) {
+    if (e && e.name === 'AbortError') { showToast('Share canceled'); return; }
+    console.error(e);
+    showToast('Could not share report');
+  }
+}
+
+function buildReportHTML(type, units, includePhotos) {
+  const p = state.project;
+  const typeNames = { 'pdf-progress': 'Progress Report', 'pdf-punch': 'Punch List Report', 'pdf-sub': 'Subcontractor Report' };
+  const title = typeNames[type] || 'Report';
+  
+  let body = '';
+  for (const unit of units) {
+    body += `<div class="unit-section"><h2>Unit: ${esc(unit)}</h2>`;
+    
+    for (const loc of p.locations) {
+      let rowsHTML = '';
+      
+      for (const item of p.items) {
+        const d = p.data[unit]?.[loc]?.[item] || { status:'', notes:'', photos:[] };
+        const photos = d.photos || [];
+        
+        // For punch list: only items with issues or not complete
+        if (type === 'pdf-punch' && d.status === 'Complete') continue;
+        // For subcontractor: only items not started or in progress
+        if (type === 'pdf-sub' && d.status === 'Complete') continue;
+        
+        let photoHTML = '';
+        if (includePhotos) {
+          if (photos.length) {
+            photoHTML = photos.map((src, pidx) => `<div class="report-photo-block"><img src="${src}" class="report-photo" alt="Photo">${d.photoNotes && d.photoNotes[pidx] ? `<div class="photo-note">${esc(d.photoNotes[pidx])}</div>` : ''}</div>`).join('');
+          } else {
+            photoHTML = '<span class="no-photo">No Photo</span>';
+          }
+          photoHTML = `<td class="photo-td">${photoHTML}</td>`;
+        }
+        
+        rowsHTML += `<tr>
+          <td><strong>${esc(item)}</strong></td>
+          <td><span class="status-badge status-${(d.status||'').toLowerCase().replace(/\s+/g,'-')}">${esc(d.status||'—')}</span></td>
+          <td>${esc(d.notes||'—')}</td>
+          ${photoHTML}
+        </tr>`;
+      }
+      
+      // Do not print empty location tables. Empty blocks can create a blank PDF page on phones.
+      if (!rowsHTML) continue;
+      body += `<h3>📍 ${esc(loc)}</h3>`;
+      body += `<table><thead><tr><th>Item</th><th>Status</th><th>Notes</th>${includePhotos?'<th>Photos</th>':''}</tr></thead><tbody>${rowsHTML}</tbody></table>`;
+    }
+    body += `</div>`;
+  }
+  
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${esc(p.name)} - ${title}</title>
+<style>
+  @page { margin: 10mm; }
+  html, body { margin: 0; padding: 0; background: white; }
+  body { font-family: Arial, sans-serif; font-size: 12px; color: #111; }
+  .report-wrap { padding: 0; }
+  h1 { font-size: 20px; color: #1a56db; border-bottom: 2px solid #1a56db; padding-bottom: 8px; margin: 0 0 4px 0; }
+  .meta { color: #666; font-size: 11px; margin-bottom: 12px; }
+  .unit-section { margin-bottom: 16px; break-inside: auto; page-break-inside: auto; }
+  h2 { font-size: 15px; background: #1f2937; color: white; padding: 8px 12px; margin: 0 0 8px 0; }
+  h3 { font-size: 13px; background: #e5e7eb; padding: 6px 10px; margin: 10px 0 4px 0; color: #374151; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  th { background: #374151; color: white; padding: 6px 8px; text-align: left; font-size: 11px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; font-size: 11px; }
+  tr:nth-child(even) td { background: #f9fafb; }
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  .status-complete { background: #dcfce7; color: #15803d; }
+  .status-in-progress { background: #fef3c7; color: #b45309; }
+  .status-not-started { background: #f3f4f6; color: #6b7280; }
+  .status-issue { background: #fee2e2; color: #b91c1c; }
+  .status-n-a { background: #e0e7ff; color: #3730a3; }
+  .photo-td { min-width: 100px; }
+  .report-photo-block { display:inline-block; vertical-align:top; margin:3px 6px 4px 0; max-width:140px; }
+  .report-photo { max-width: 120px; max-height: 90px; object-fit: cover; border-radius: 4px; border: 1px solid #d1d5db; display: block; }
+  .photo-note { font-size:10px; color:#374151; margin-top:2px; max-width:130px; white-space:pre-wrap; }
+  .no-photo { color: #9ca3af; font-style: italic; }
+  @media print {
+    html, body { width: auto; height: auto; overflow: visible; }
+    body { padding: 0; }
+    .unit-section, table, tr { break-inside: auto; page-break-inside: auto; }
+    h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+    table { page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="report-wrap">
+<h1>🏗️ ${esc(p.name)}</h1>
+<div class="meta">${title} &nbsp;|&nbsp; Date: ${esc(p.date)} &nbsp;|&nbsp; Generated: ${new Date().toLocaleDateString()}</div>
+${body}
+</div>
+<script>
+window.onload = function() {
+  setTimeout(function() {
+    try { window.focus(); window.print(); } catch(e) {}
+  }, 500);
+};
+<\/script>
+
+
+</body>
+</html>`;
+}
+
+// ============================================================
+// EXCEL EXPORT
+// ============================================================
+function showExportPage() {
+  showPage('export-page');
+  document.getElementById('export-unit-picker').style.display = 'none';
+  
+  // Single unit export
+  const list = document.getElementById('single-unit-export-list');
+  list.innerHTML = state.project.units.map(u => `
+    <button class="btn btn-secondary" style="margin-bottom:8px;width:100%;justify-content:flex-start;" onclick="exportExcel('single','${escKey(u)}')">
+      📄 ${esc(u)}
+    </button>
+  `).join('');
+}
+
+function showExportUnitPicker(mode) {
+  const picker = document.getElementById('export-unit-picker');
+  picker.style.display = 'block';
+  document.getElementById('export-unit-list').innerHTML = state.project.units.map(u => `
+    <div class="report-option">
+      <input type="checkbox" id="eu-${esc(u)}" value="${esc(u)}" checked>
+      <label for="eu-${esc(u)}">${esc(u)}</label>
+    </div>
+  `).join('');
+}
+
+function selectAllExportUnits(val) {
+  document.querySelectorAll('#export-unit-list input[type=checkbox]').forEach(cb => cb.checked = val);
+}
+
+async function exportExcel(scope, singleUnit) {
+  const p = state.project;
+  let unitsToExport = [];
+  
+  if (scope === 'all') unitsToExport = p.units;
+  else if (scope === 'single') unitsToExport = [decodeKey(singleUnit)];
+  else if (scope === 'selected') {
+    unitsToExport = Array.from(document.querySelectorAll('#export-unit-list input[type=checkbox]:checked')).map(cb => cb.value);
+    if (!unitsToExport.length) { showToast('Select at least one unit'); return; }
+  }
+
+  try {
+    const blob = buildXlsxWorkbook(p, unitsToExport);
+    const fileName = `${p.name.replace(/[^a-z0-9]/gi,'_')}_export.xlsx`;
+
+    // Save As when supported; fallback to download.
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{ description: 'Excel Workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        showToast('Excel saved as ✓');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') { showToast('Save canceled'); return; }
+        console.warn('Excel save picker failed, using download fallback', e);
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Excel file exported ✓');
+  } catch(e) {
+    console.error(e);
+    showToast('Error exporting Excel');
+  }
+}
+
+function buildXlsxWorkbook(project, unitsToExport) {
+  const files = {};
+  files['[Content_Types].xml'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${unitsToExport.map((u,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n')}
+</Types>`;
+  files['_rels/.rels'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+  files['xl/_rels/workbook.xml.rels'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${unitsToExport.map((u,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('\n')}
+<Relationship Id="rId${unitsToExport.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  files['xl/workbook.xml'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>${unitsToExport.map((u,i)=>`<sheet name="${xmlAttr(cleanSheetName(u))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>
+</workbook>`;
+  files['xl/styles.xml'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1"/></cellXfs>
+</styleSheet>`;
+
+  unitsToExport.forEach((unit, i) => {
+    const rows = [];
+    rows.push([project.name + ' – ' + unit, '', '', '']);
+    rows.push(['Date:', project.date || '', '', '']);
+    rows.push(['', '', '', '']);
+    rows.push(['Location', 'Item', 'Status', 'Notes']);
+    for (const loc of project.locations) {
+      for (const item of project.items) {
+        const d = project.data[unit]?.[loc]?.[item] || {};
+        rows.push([loc, item, d.status || '', d.notes || '']);
+      }
+    }
+    files[`xl/worksheets/sheet${i+1}.xml`] = sheetXml(rows);
+  });
+
+  return new Blob([createZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function sheetXml(rows) {
+  const colWidths = `<cols><col min="1" max="1" width="20" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="40" customWidth="1"/></cols>`;
+  const xmlRows = rows.map((row, rIdx) => {
+    const r = rIdx + 1;
+    const cells = row.map((val, cIdx) => {
+      const ref = colName(cIdx + 1) + r;
+      const style = r === 1 ? 2 : (r === 4 ? 1 : 0);
+      return `<c r="${ref}" t="inlineStr" s="${style}"><is><t>${xmlText(val)}</t></is></c>`;
+    }).join('');
+    return `<row r="${r}">${cells}</row>`;
+  }).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${colWidths}<sheetData>${xmlRows}</sheetData><autoFilter ref="A4:D${rows.length}"/></worksheet>`;
+}
+
+function colName(n) {
+  let s = '';
+  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+function cleanSheetName(name) {
+  return String(name || 'Sheet').replace(/[\\/?*\[\]:]/g, '-').substring(0, 31) || 'Sheet';
+}
+
+function xmlText(v) {
+  return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function xmlAttr(v) {
+  return xmlText(v).replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+
+// Minimal ZIP writer with STORE method. Enough for .xlsx without external libraries.
+function createZip(files) {
+  const encoder = new TextEncoder();
+  const entries = [];
+  let offset = 0;
+  const localParts = [];
+
+  for (const name of Object.keys(files)) {
+    const data = encoder.encode(files[name]);
+    const nameBytes = encoder.encode(name);
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + nameBytes.length);
+    const dv = new DataView(local.buffer);
+    dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0, true); dv.setUint16(8, 0, true);
+    dv.setUint16(10, 0, true); dv.setUint16(12, 0, true); dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true); dv.setUint16(26, nameBytes.length, true); dv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    localParts.push(local, data);
+    entries.push({ nameBytes, crc, size: data.length, offset });
+    offset += local.length + data.length;
+  }
+
+  const centralParts = [];
+  let centralSize = 0;
+  for (const e of entries) {
+    const c = new Uint8Array(46 + e.nameBytes.length);
+    const dv = new DataView(c.buffer);
+    dv.setUint32(0, 0x02014b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 20, true); dv.setUint16(8, 0, true); dv.setUint16(10, 0, true);
+    dv.setUint16(12, 0, true); dv.setUint16(14, 0, true); dv.setUint32(16, e.crc, true); dv.setUint32(20, e.size, true); dv.setUint32(24, e.size, true);
+    dv.setUint16(28, e.nameBytes.length, true); dv.setUint16(30, 0, true); dv.setUint16(32, 0, true); dv.setUint16(34, 0, true); dv.setUint16(36, 0, true); dv.setUint32(38, 0, true); dv.setUint32(42, e.offset, true);
+    c.set(e.nameBytes, 46);
+    centralParts.push(c); centralSize += c.length;
+  }
+
+  const end = new Uint8Array(22);
+  const edv = new DataView(end.buffer);
+  edv.setUint32(0, 0x06054b50, true); edv.setUint16(8, entries.length, true); edv.setUint16(10, entries.length, true); edv.setUint32(12, centralSize, true); edv.setUint32(16, offset, true);
+  return new Blob([...localParts, ...centralParts, end]);
+}
+
+function crc32(bytes) {
+  let c = ~0;
+  for (let i = 0; i < bytes.length; i++) {
+    c ^= bytes[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return (~c) >>> 0;
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function esc(str) {
+  if (str == null) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function escKey(str) {
+  // For use in onclick attributes – base64 encode to avoid quote issues
+  try { return btoa(encodeURIComponent(String(str))); } catch(e) { return str; }
+}
+
+function decodeKey(str) {
+  try { return decodeURIComponent(atob(str)); } catch(e) { return str; }
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Handle keyboard dismiss for modals
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeLightbox(); closeMarkup(false); }
+});
+</script>
+
+
+<script>
+// ============================================================
+// DRIVE STORAGE ADD-ON
+// Optional file storage for HTTPS/localhost deployments.
+// ============================================================
+(function(){
+  const DRIVE_APP_FOLDER = 'Construction Tracker Manager';
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  const DRIVE_DISCOVERY = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
+  const GIS_URL = 'https://accounts.google.com/gsi/client';
+  const GAPI_URL = 'https://apis.google.com/js/api.js';
+
+  try{ localStorage.removeItem('ct_'+'drive_'+'client_'+'id'); }catch(e){}
+  const driveState = window.driveState = {
+    enabled:false,
+    tokenClient:null,
+    accessToken:'',
+    clientId: '884870566026-toei824ja0fkmi2orn3ltnk88987v5u8.apps.googleusercontent.com',
+    rootFolderId: localStorage.getItem('ct_drive_root_folder_id') || '',
+    projectFolderId: localStorage.getItem('ct_drive_project_folder_id') || '',
+    photosFolderId: localStorage.getItem('ct_drive_photos_folder_id') || '',
+    reportsFolderId: localStorage.getItem('ct_drive_reports_folder_id') || '',
+    excelFolderId: localStorage.getItem('ct_drive_excel_folder_id') || '',
+    trackerFileId: localStorage.getItem('ct_drive_tracker_file_id') || '',
+    autosaveTimer:null,
+    ready:false,
+    signedIn:false,
+    saveMode: 'local'
+  };
+  try{ localStorage.setItem('ct_storage_mode','local'); }catch(e){}
+
+  function addDriveStyles(){
+    if(document.getElementById('drive-addon-styles')) return;
+    const style=document.createElement('style');
+    style.id='drive-addon-styles';
+    style.textContent=`
+      .drive-card { background:white; border-radius:8px; box-shadow:var(--shadow); padding:16px; margin:12px 16px; }
+      .drive-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+      .drive-status { font-size:13px; color:var(--gray-600); margin-top:8px; line-height:1.4; }
+      .drive-pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; font-weight:600; background:#f3f4f6; color:#374151; }
+      .drive-pill.ok { background:#dcfce7; color:#15803d; }
+      .drive-pill.warn { background:#fef3c7; color:#b45309; }
+      #drive-setup-modal { position:fixed; inset:0; z-index:900; display:none; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:16px; }
+      #drive-setup-modal.active { display:flex; }
+      .drive-modal-box { background:white; width:100%; max-width:430px; border-radius:12px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+      .drive-modal-head { padding:14px 16px; background:#1a56db; color:white; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+      .drive-modal-body { padding:16px; }
+      .drive-help { font-size:12px; color:#6b7280; line-height:1.45; margin-top:8px; }
+      .drive-small { font-size:12px; color:#6b7280; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function addDriveUI(){
+    addDriveStyles();
+    if(!document.getElementById('drive-setup-modal')){
+      const modal=document.createElement('div');
+      modal.id='drive-setup-modal';
+      modal.innerHTML=`
+        <div class="drive-modal-box">
+          <div class="drive-modal-head"><span>Drive</span><button class="back-btn" onclick="closeDriveSetup()">✕</button></div>
+          <div class="drive-modal-body">
+            <button class="btn btn-primary btn-lg" onclick="connectGoogleDrive()">☁️ Connect</button>
+            <div class="drive-help">Use HTTPS or localhost. Projects are saved only on this device or in your Drive.</div>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+
+    // Home page Drive / Save Location cards intentionally removed.
+    updateDriveStatus();
+  }
+
+  function addStorageChoiceUI(){
+    const home=document.querySelector('#home-page .home-actions');
+    if(!home || document.getElementById('ct-storage-card')) return;
+    const card=document.createElement('div');
+    card.className='ct-storage-card';
+    card.id='ct-storage-card';
+    card.innerHTML=`
+      <div class="card-title">Save Location</div>
+      <div class="ct-storage-row">
+        <button id="ct-save-local-btn" class="ct-choice" onclick="ctSetStorageMode('local')">📱 Local</button>
+        <button id="ct-save-drive-btn" class="ct-choice" onclick="ctSetStorageMode('drive')">☁️ Drive</button>
+      </div>
+      <div class="drive-status" id="ct-storage-note">Choose where project data is saved.</div>`;
+    home.parentNode.insertBefore(card, home.nextSibling);
+    updateStorageChoiceUI();
+  }
+
+  window.ctSetStorageMode=function(mode){
+    driveState.saveMode = mode === 'drive' ? 'drive' : 'local';
+    localStorage.setItem('ct_storage_mode', driveState.saveMode);
+    updateStorageChoiceUI();
+    if(driveState.saveMode === 'drive' && !driveState.signedIn){ openDriveSetup(); }
+    if(driveState.saveMode === 'drive' && driveState.signedIn && state.project){ scheduleDriveAutoSave(300); }
+  };
+
+  function updateStorageChoiceUI(){
+    const mode=driveState.saveMode || 'local';
+    document.getElementById('ct-save-local-btn')?.classList.toggle('active', mode==='local');
+    document.getElementById('ct-save-drive-btn')?.classList.toggle('active', mode==='drive');
+    const note=document.getElementById('ct-storage-note');
+    if(note) note.textContent = mode==='drive'
+      ? (driveState.signedIn ? 'Drive selected. Project will save there.' : 'Drive selected. Connect first.')
+      : 'Local selected. Project saves/downloads on this device only.';
+  }
+
+  window.openDriveSetup = function(){ connectGoogleDrive(); };
+  window.closeDriveSetup = function(){ document.getElementById('drive-setup-modal')?.classList.remove('active'); };
+  window.openDriveSetupHelp = function(){ showToast('Use HTTPS or localhost to connect.'); };
+
+  function updateDriveStatus(txt){
+    const el=document.getElementById('drive-status');
+    if(!el) return;
+    try{ updateStorageChoiceUI(); }catch(e){}
+    if(driveState.signedIn){
+      el.innerHTML = `<span class="drive-pill ok">Connected</span> ${txt || 'Saving to Drive is enabled.'}`;
+    } else {
+      el.innerHTML = `<span class="drive-pill warn">Not connected</span> ${txt || 'Data is still stored locally unless Drive is connected.'}`;
+    }
+  }
+
+  function escAttr(v){ return String(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+  function loadScript(src){
+    return new Promise((resolve,reject)=>{
+      if(document.querySelector(`script[src="${src}"]`)) return resolve();
+      const s=document.createElement('script'); s.src=src; s.async=true; s.defer=true; s.onload=resolve; s.onerror=reject; document.head.appendChild(s);
+    });
+  }
+
+  async function loadGoogleLibraries(){
+    await loadScript(GIS_URL);
+    await loadScript(GAPI_URL);
+    await new Promise((resolve,reject)=>{
+      gapi.load('client', async()=>{ try{ await gapi.client.init({discoveryDocs:[DRIVE_DISCOVERY]}); resolve(); }catch(e){ reject(e); } });
+    });
+  }
+
+  window.connectGoogleDrive = async function(){
+    const id = driveState.clientId;
+    try{
+      showToast('Opening sign in...');
+      await loadGoogleLibraries();
+      await new Promise((resolve,reject)=>{
+        driveState.tokenClient = google.accounts.oauth2.initTokenClient({
+          ['client'+'_id']:id, scope:DRIVE_SCOPE,
+          callback:(resp)=>{ if(resp.error) reject(resp); else { driveState.accessToken=resp.access_token; driveState.signedIn=true; gapi.client.setToken({access_token:resp.access_token}); resolve(resp); } }
+        });
+        driveState.tokenClient.requestAccessToken({prompt:'consent'});
+      });
+      closeDriveSetup();
+      updateDriveStatus('Connected. Setting up folders...');
+      await ensureDriveBaseFolders();
+      updateDriveStatus('Ready. Project data and photos can save to Drive.');
+      showToast('Drive connected ✓');
+      if(state.project) scheduleDriveAutoSave(300);
+    }catch(e){
+      console.error(e);
+      updateDriveStatus('Login failed. Use HTTPS/localhost and check deployment settings.');
+      showToast('Drive connection failed');
+    }
+  };
+
+  async function driveRequest(path, options={}){
+    if(!driveState.accessToken) throw new Error('Drive not connected');
+    const res=await fetch('https://www.googleapis.com/drive/v3'+path, {
+      ...options,
+      headers:{ Authorization:'Bearer '+driveState.accessToken, ...(options.headers||{}) }
+    });
+    if(!res.ok){ const t=await res.text(); throw new Error(t || res.statusText); }
+    return res.json();
+  }
+
+  async function findDriveFolder(name, parentId){
+    let q=`mimeType='application/vnd.google-apps.folder' and trashed=false and name='${String(name).replace(/'/g,"\\'")}'`;
+    if(parentId) q += ` and '${parentId}' in parents`;
+    const data=await driveRequest('/files?q='+encodeURIComponent(q)+'&fields=files(id,name)');
+    return data.files && data.files[0] ? data.files[0] : null;
+  }
+
+  async function createDriveFolder(name, parentId){
+    const meta={ name, mimeType:'application/vnd.google-apps.folder' };
+    if(parentId) meta.parents=[parentId];
+    const res=await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name',{
+      method:'POST', headers:{Authorization:'Bearer '+driveState.accessToken, 'Content-Type':'application/json'}, body:JSON.stringify(meta)
+    });
+    if(!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  async function getOrCreateFolder(name, parentId){
+    return (await findDriveFolder(name,parentId)) || (await createDriveFolder(name,parentId));
+  }
+
+  async function ensureDriveBaseFolders(){
+    const root=await getOrCreateFolder(DRIVE_APP_FOLDER, null);
+    driveState.rootFolderId=root.id; localStorage.setItem('ct_drive_root_folder_id', root.id);
+    if(state.project && state.project.name) await ensureProjectFolders();
+  }
+
+  async function ensureProjectFolders(){
+    if(!driveState.rootFolderId) await ensureDriveBaseFolders();
+    const projectName = (state.project?.name || 'Untitled Project').replace(/[\\/:*?"<>|]/g,'-');
+    const pf=await getOrCreateFolder(projectName, driveState.rootFolderId);
+    driveState.projectFolderId=pf.id; localStorage.setItem('ct_drive_project_folder_id', pf.id);
+    const photos=await getOrCreateFolder('Photos', pf.id);
+    const reports=await getOrCreateFolder('Reports', pf.id);
+    const excel=await getOrCreateFolder('Excel', pf.id);
+    driveState.photosFolderId=photos.id; driveState.reportsFolderId=reports.id; driveState.excelFolderId=excel.id;
+    localStorage.setItem('ct_drive_photos_folder_id', photos.id);
+    localStorage.setItem('ct_drive_reports_folder_id', reports.id);
+    localStorage.setItem('ct_drive_excel_folder_id', excel.id);
+  }
+
+  async function uploadDriveBlob(name, blob, parentId, mimeType, fileId){
+    // Google Drive does NOT allow writing the `parents` field during PATCH/update.
+    // Use parents only when creating a new file. This fixes the error:
+    // "The parents field is not directly writable in update requests".
+    const metadata = fileId
+      ? { name, mimeType }
+      : { name, mimeType, ...(parentId ? { parents: [parentId] } : {}) };
+    const boundary='-------ctdrive'+Date.now();
+    const body=new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+      `--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`,
+      blob,
+      `\r\n--${boundary}--`
+    ], {type:'multipart/related; boundary='+boundary});
+    const url = fileId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart&fields=id,name,webViewLink`
+      : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink`;
+    const res=await fetch(url,{method:fileId?'PATCH':'POST',headers:{Authorization:'Bearer '+driveState.accessToken},body});
+    if(!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  async function uploadDataURLToDrive(dataURL, name, parentId){
+    const mime=(dataURL.match(/^data:(.*?);base64,/)||[])[1] || 'image/jpeg';
+    const res=await fetch(dataURL);
+    const blob=await res.blob();
+    return uploadDriveBlob(name, blob, parentId, mime);
+  }
+
+  window.driveSaveProjectNow = async function(){
+    if(!driveState.signedIn || !state.project || driveState.saveMode !== 'drive') return;
+    await ensureProjectFolders();
+    const blob=new Blob([JSON.stringify(state.project, null, 2)], {type:'application/json'});
+    let file;
+    try{
+      file=await uploadDriveBlob('Tracker.json', blob, driveState.projectFolderId, 'application/json', driveState.trackerFileId || undefined);
+    }catch(e){
+      const msg=String(e && e.message ? e.message : e);
+      // If old Drive file id belongs to another account or was deleted, create a new Tracker.json.
+      if(driveState.trackerFileId && (msg.includes('File not found') || msg.includes('notFound') || msg.includes('404') || msg.includes('parents field'))){
+        console.warn('Old Drive file id invalid. Creating a new Tracker.json.', e);
+        localStorage.removeItem('ct_drive_tracker_file_id');
+        driveState.trackerFileId=null;
+        file=await uploadDriveBlob('Tracker.json', blob, driveState.projectFolderId, 'application/json');
+      }else{
+        throw e;
+      }
+    }
+    driveState.trackerFileId=file.id; localStorage.setItem('ct_drive_tracker_file_id', file.id);
+    updateDriveStatus('Saved to Drive ✓');
+  };
+
+  function scheduleDriveAutoSave(delay=1200){
+    if(!driveState.signedIn || !state.project || driveState.saveMode !== 'drive') return;
+    clearTimeout(driveState.autosaveTimer);
+    updateDriveStatus('Saving...');
+    driveState.autosaveTimer=setTimeout(()=>driveSaveProjectNow().catch(e=>{console.error(e); updateDriveStatus('Auto save failed.');}), delay);
+  }
+  window.scheduleDriveAutoSave=scheduleDriveAutoSave;
+
+  async function uploadPhotoRecord(unitName, loc, item, idx){
+    if(!driveState.signedIn) return;
+    await ensureProjectFolders();
+    const unitFolder=await getOrCreateFolder(String(unitName), driveState.photosFolderId);
+    const locFolder=await getOrCreateFolder(String(loc), unitFolder.id);
+    const rec=state.project.data[unitName]?.[loc]?.[item];
+    if(!rec || !rec.photos || !rec.photos[idx]) return;
+    const safeItem=String(item).replace(/[^a-z0-9_-]+/gi,'_');
+    const fileName=`${new Date().toISOString().replace(/[:.]/g,'-')}_${safeItem}_${idx+1}.jpg`;
+    const file=await uploadDataURLToDrive(rec.photos[idx], fileName, locFolder.id);
+    if(!rec.drivePhotos) rec.drivePhotos=[];
+    rec.drivePhotos[idx]={id:file.id, name:file.name, link:file.webViewLink || ''};
+    scheduleDriveAutoSave(300);
+  }
+
+  // Wrap existing functions safely.
+  window.addEventListener('DOMContentLoaded', addDriveUI);
+
+  const oldBuildProject = window.buildProject;
+  if(typeof oldBuildProject === 'function'){
+    window.buildProject = function(){
+      oldBuildProject.apply(this, arguments);
+      if(driveState.signedIn) ensureProjectFolders().then(()=>scheduleDriveAutoSave(300)).catch(console.error);
+    };
+  }
+
+  const oldUpdateField = window.updateField;
+  if(typeof oldUpdateField === 'function'){
+    window.updateField = function(){
+      const r=oldUpdateField.apply(this, arguments);
+      scheduleDriveAutoSave();
+      return r;
+    };
+  }
+
+  const oldSaveMarkup = window.saveMarkup;
+  if(typeof oldSaveMarkup === 'function'){
+    window.saveMarkup = function(){
+      const before = state.markup ? {...state.markup} : null;
+      const r=oldSaveMarkup.apply(this, arguments);
+      if(before && driveState.signedIn){ uploadPhotoRecord(before.unitName,before.loc,before.item,before.idx).catch(console.error); }
+      scheduleDriveAutoSave();
+      return r;
+    };
+  }
+
+  const oldSaveProject = window.saveProject;
+  if(typeof oldSaveProject === 'function'){
+    window.saveProject = async function(){
+      if(driveState.signedIn){
+        try{ await driveSaveProjectNow(); showToast('Saved to Drive ✓'); return; }catch(e){ console.error(e); showToast('Drive save failed'); }
+      }
+      return oldSaveProject.apply(this, arguments);
+    };
+  }
+
+  const oldExportExcel = window.exportExcel;
+  if(typeof oldExportExcel === 'function'){
+    window.exportExcel = async function(scope, singleUnit){
+      const p=state.project;
+      if(driveState.signedIn && p){
+        let unitsToExport=[];
+        if(scope==='all') unitsToExport=p.units;
+        else if(scope==='single') unitsToExport=[decodeKey(singleUnit)];
+        else if(scope==='selected') unitsToExport=Array.from(document.querySelectorAll('#export-unit-list input[type=checkbox]:checked')).map(cb=>cb.value);
+        if(unitsToExport.length){
+          try{
+            await ensureProjectFolders();
+            const blob=buildXlsxWorkbook(p, unitsToExport);
+            const fileName=`${p.name.replace(/[^a-z0-9]/gi,'_')}_export.xlsx`;
+            await uploadDriveBlob(fileName, blob, driveState.excelFolderId, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            showToast('Excel saved to Drive ✓');
+            return;
+          }catch(e){ console.error(e); showToast('Drive Excel failed; downloading instead'); }
+        }
+      }
+      return oldExportExcel.apply(this, arguments);
+    };
+  }
+
+  // Replacement photo input: same behavior + upload each new photo when Drive is connected.
+  const oldHandlePhotoInput = window.handlePhotoInput;
+  window.handlePhotoInput = function(event, source){
+    const files = Array.from(event.target.files || []);
+    if(!driveState.signedIn || driveState.saveMode !== 'drive') return oldHandlePhotoInput.apply(this, arguments);
+    if(!files.length || !state.pendingPhotoKey) return;
+    const { unitName, loc, item } = state.pendingPhotoKey;
+    const readers = files.map(file => new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    }));
+    Promise.all(readers).then(async dataURLs => {
+      const valid = dataURLs.filter(Boolean);
+      if(!valid.length){ showToast('Could not read photos'); return; }
+      if(!state.project.data[unitName]) state.project.data[unitName] = {};
+      if(!state.project.data[unitName][loc]) state.project.data[unitName][loc] = {};
+      if(!state.project.data[unitName][loc][item]) state.project.data[unitName][loc][item] = { status:'', notes:'', photos:[] };
+      const record = state.project.data[unitName][loc][item];
+      record.photos = [...(record.photos || []), ...valid];
+      const startIdx = record.photos.length - valid.length;
+      state.pendingPhotoKey = null;
+      if(state.currentUnitId) renderUnitDetail(state.currentUnitId);
+      showToast('Uploading photo(s) to Drive...');
+      for(let i=0;i<valid.length;i++){
+        try{ await uploadPhotoRecord(unitName, loc, item, startIdx+i); }catch(e){ console.error(e); showToast('Photo upload failed'); }
+      }
+      showToast(`${valid.length} photo${valid.length>1?'s':''} saved to Drive ✓`);
+      if(valid.length === 1) setTimeout(() => openMarkup(escKey(unitName), escKey(loc), escKey(item), startIdx), 150);
+    });
+  };
+
+  window.openDriveProjects = async function(){
+    if(!driveState.signedIn){ openDriveSetup(); return; }
+    try{
+      await ensureDriveBaseFolders();
+      showToast('Loading Drive projects...');
+      const q = `'${driveState.rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+      const folders = await driveRequest('/files?q='+encodeURIComponent(q)+'&fields=files(id,name)&pageSize=100');
+      const projects = [];
+      for(const f of (folders.files||[])){
+        const tq = `'${f.id}' in parents and name='Tracker.json' and trashed=false`;
+        const tf = await driveRequest('/files?q='+encodeURIComponent(tq)+'&fields=files(id,name)&pageSize=1');
+        if(tf.files && tf.files[0]) projects.push({folder:f, tracker:tf.files[0]});
+      }
+      let modal=document.getElementById('ct-drive-project-modal');
+      if(!modal){
+        modal=document.createElement('div');
+        modal.id='ct-drive-project-modal';
+        modal.className='modal-overlay active';
+        modal.innerHTML=`<div class="modal"><div class="modal-header"><h3>Open Drive Project</h3><button class="modal-close" onclick="document.getElementById('ct-drive-project-modal').classList.remove('active')">×</button></div><div class="modal-body" id="ct-drive-project-list"></div></div>`;
+        document.body.appendChild(modal);
+      }
+      const body=document.getElementById('ct-drive-project-list');
+      if(!projects.length){
+        body.innerHTML='<p class="text-sm text-gray">No Drive projects found. Create a tracker and save to Drive first.</p>';
+      }else{
+        body.innerHTML=projects.map((p,i)=>`<button class="btn btn-secondary btn-lg" style="margin-bottom:8px" onclick="ctLoadDriveProject('${p.tracker.id}')">📂 ${esc(p.folder.name)}</button>`).join('');
+      }
+      modal.classList.add('active');
+    }catch(e){ console.error(e); showToast('Could not load Drive projects'); }
+  };
+
+  window.ctLoadDriveProject = async function(fileId){
+    try{
+      showToast('Opening Drive project...');
+      const res=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media', {headers:{Authorization:'Bearer '+driveState.accessToken}});
+      if(!res.ok) throw new Error(await res.text());
+      const project=await res.json();
+      state.project=project;
+      localStorage.setItem('ct_drive_tracker_file_id', fileId);
+      driveState.trackerFileId=fileId;
+      document.getElementById('ct-drive-project-modal')?.classList.remove('active');
+      showPage('dashboard-page');
+      renderDashboard();
+      showToast('Drive project opened ✓');
+    }catch(e){ console.error(e); showToast('Open Drive project failed'); }
+  };
+})();
+
+// ============================================================
+// SETUP TRACKER ONE-PAGE OVERRIDE
+// Keeps existing Local / Drive save behavior unchanged.
+// ============================================================
+(function(){
+  function setupArray(field){
+    if(!state.setupData[field]) state.setupData[field] = [];
+    return state.setupData[field];
+  }
+
+  function onePageTagBox(field, label, placeholder){
+    const tags = setupArray(field);
+    return `
+      <div class="card">
+        <div class="card-title">${label}</div>
+        <p class="text-sm text-gray" style="margin-bottom:12px">Type a name and press Enter or comma to add. Tap ✕ to remove.</p>
+        <div class="tags-container" id="tags-container-${field}">
+          ${tags.map(t => tagHTML(t, field)).join('')}
+          <input class="tags-input" id="tags-input-${field}" placeholder="${placeholder}"
+            onkeydown="handleTagKey(event,'${field}')"
+            onblur="commitTag('${field}')">
+        </div>
+        <p class="tags-hint">Press Enter or comma to add each item</p>
+      </div>`;
+  }
+
+  window.renderStep = function renderSetupOnePage(){
+    const title = document.getElementById('setup-title');
+    if(title) title.textContent = state.project ? 'Edit Tracker Setup' : 'Setup Tracker';
+    const content = document.getElementById('setup-content');
+    if(!content) return;
+    if(!state.setupData) state.setupData = {};
+    if(!state.setupData.date) state.setupData.date = new Date().toISOString().slice(0,10);
+    if(!state.setupData.columns || !state.setupData.columns.length) state.setupData.columns = [...DEFAULT_STATUS_OPTIONS];
+
+    content.innerHTML = `
+      <div class="card">
+        <div class="card-title">Project Information</div>
+        <div class="form-group">
+          <label class="form-label">Project Name *</label>
+          <input class="form-input" id="proj-name" type="text" placeholder="e.g. Riverside Condos Phase 2" value="${esc(state.setupData.name || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" id="proj-date" type="date" value="${esc(state.setupData.date || '')}">
+        </div>
+      </div>
+      ${onePageTagBox('units', 'Units', 'e.g. 401, 402, 403')}
+      ${onePageTagBox('locations', 'Locations / Areas', 'e.g. Basement, Main Level, Master Bath')}
+      ${onePageTagBox('items', 'Items / Scope', 'e.g. Post, Cable, Hardware, Cleaning')}
+      ${onePageTagBox('columns', 'Status / Tracking Options', 'e.g. Done, Not Done, Missing')}
+      <div class="card">
+        <button class="btn btn-primary btn-lg" onclick="stepNext()">✅ Build Project</button>
+      </div>
+    `;
+  };
+
+  window.collectCurrentStep = function collectSetupOnePage(){
+    const n = document.getElementById('proj-name');
+    const d = document.getElementById('proj-date');
+    if(n) state.setupData.name = n.value.trim();
+    if(d) state.setupData.date = d.value;
+    ['units','locations','items','columns'].forEach(field => {
+      const input = document.getElementById(`tags-input-${field}`);
+      if(input && input.value.trim()) commitTag(field);
+    });
+  };
+
+  window.stepNext = function buildFromOnePage(){
+    collectCurrentStep();
+    if(!state.setupData.name){ showToast('Please enter a project name'); return; }
+    buildProject();
+  };
+
+  window.stepBack = function(){ goHome(); };
+  window.jumpToStep = function(){ renderStep(); };
+
+  const oldStartNewProject = window.startNewProject;
+  window.startNewProject = function(){
+    state.setupData = {
+      name: '',
+      date: new Date().toISOString().slice(0,10),
+      units: [],
+      locations: [],
+      items: [],
+      columns: [...DEFAULT_STATUS_OPTIONS]
+    };
+    state.currentStep = 0;
+    showPage('setup-page');
+    renderStep();
+  };
+
+  window.editSetup = function(){
+    if(!state.project) return startNewProject();
+    state.setupData = {
+      name: state.project.name || '',
+      date: state.project.date || new Date().toISOString().slice(0,10),
+      units: [...(state.project.units || [])],
+      locations: [...(state.project.locations || [])],
+      items: [...(state.project.items || [])],
+      columns: [...(state.project.columns && state.project.columns.length ? state.project.columns : DEFAULT_STATUS_OPTIONS)]
+    };
+    state.currentStep = 0;
+    showPage('setup-page');
+    renderStep();
+  };
+
+  window.rebuildProject = function(){
+    if(!state.project) return;
+    if(!confirm('Rebuild project? Existing data will be preserved.')) return;
+    editSetup();
+  };
+})();
+
+</script>
+
+
+<script id="ct-clean-home-save-open-override">
+// Clean home screen: no Connect Drive card and no Save Location card.
+// Local/Drive is selected only when the user saves or opens a project.
+(function(){
+  function removeOldHomeDriveUI(){
+    document.getElementById('drive-home-card')?.remove();
+    document.getElementById('ct-storage-card')?.remove();
+  }
+  window.addEventListener('DOMContentLoaded', removeOldHomeDriveUI);
+  setTimeout(removeOldHomeDriveUI, 50);
+  setTimeout(removeOldHomeDriveUI, 500);
+
+  function ensureChoiceModal(){
+    let modal = document.getElementById('ct-choice-modal');
+    if(modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'ct-choice-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="ct-choice-title">Choose</h3>
+          <button class="modal-close" onclick="ctCloseChoiceModal()">×</button>
+        </div>
+        <div class="modal-body" id="ct-choice-body"></div>
+      </div>`;
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  window.ctCloseChoiceModal = function(){
+    document.getElementById('ct-choice-modal')?.classList.remove('active');
+  };
+
+  window.openProjectFile = function(){
+    // Skip the choice modal — open local file picker directly
+    document.getElementById('open-file-input')?.click();
+  };
+
+  window.ctOpenLocalProject = function(){
+    ctCloseChoiceModal();
+    document.getElementById('open-file-input')?.click();
+  };
+
+  window.ctOpenDriveProject = async function(){
+    try{
+      ctCloseChoiceModal();
+      if(window.driveState) window.driveState.saveMode = 'drive';
+      if(window.driveState && !window.driveState.signedIn && window.connectGoogleDrive){
+        await window.connectGoogleDrive();
+      }
+      if(window.openDriveProjects) window.openDriveProjects();
+      else showToast('Drive is not available in this file');
+    }catch(e){ console.error(e); showToast('Could not open Drive'); }
+  };
+
+  const localSaveProject = window.saveProject;
+
+  window.saveProject = function(){
+    if(!state.project){ showToast('No project to save'); return; }
+    const modal = ensureChoiceModal();
+    document.getElementById('ct-choice-title').textContent = 'Save Project';
+    document.getElementById('ct-choice-body').innerHTML = `
+      <button class="btn btn-primary btn-lg" onclick="ctSaveLocalProject()">📱 Save to Local</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-secondary btn-lg" onclick="ctSaveDriveProject()">☁️ Save to Google Drive</button>`;
+    modal.classList.add('active');
+  };
+
+  window.ctSaveLocalProject = async function(){
+    ctCloseChoiceModal();
+    if(window.driveState) window.driveState.saveMode = 'local';
+    return localSaveProject();
+  };
+
+  window.ctSaveDriveProject = async function(){
+    ctCloseChoiceModal();
+    try{
+      if(!window.driveState || !window.driveSaveProjectNow){ showToast('Drive is not available in this file'); return; }
+      window.driveState.saveMode = 'drive';
+      if(!window.driveState.signedIn && window.connectGoogleDrive){
+        await window.connectGoogleDrive();
+      }
+      if(window.driveState.signedIn){
+        await window.driveSaveProjectNow();
+        showToast('Saved to Drive ✓');
+      }
+    }catch(e){ console.error(e); showToast('Drive save failed'); }
+  };
+})();
+</script>
+
+
+<script id="ct-final-drive-safety-patch">
+(function(){
+  try { localStorage.setItem('ct_storage_mode', 'local'); } catch(e) {}
+  function cleanHome(){
+    document.getElementById('drive-home-card')?.remove();
+    document.getElementById('ct-storage-card')?.remove();
+  }
+  window.addEventListener('DOMContentLoaded', cleanHome);
+  setTimeout(cleanHome, 50); setTimeout(cleanHome, 500); setTimeout(cleanHome, 1500);
+})();
+</script>
+
+<!-- CT PATCH: Local / Google Drive choice restored. Keeps tracker/PDF/Excel/camera unchanged. -->
+<script id="ct-local-drive-choice-restore-v3">
+(function(){
+  function toast(msg){ try{ showToast(msg); }catch(e){ alert(msg); } }
+  function safeName(name){ return String(name || 'Construction_Tracker').replace(/[^a-z0-9_-]+/gi,'_'); }
+
+  function ensureChoiceModal(){
+    let modal = document.getElementById('ct-choice-modal');
+    if(modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'ct-choice-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="ct-choice-title">Choose</h3>
+          <button class="modal-close" onclick="ctCloseChoiceModal()">×</button>
+        </div>
+        <div class="modal-body" id="ct-choice-body"></div>
+      </div>`;
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  window.ctCloseChoiceModal = function(){
+    document.getElementById('ct-choice-modal')?.classList.remove('active');
+  };
+
+  function setMode(mode){
+    try{ localStorage.setItem('ct_storage_mode', mode); }catch(e){}
+    if(window.driveState) window.driveState.saveMode = mode;
+    document.querySelectorAll('.ct-choice').forEach(b => b.classList.remove('active'));
+    document.getElementById('ct-home-'+mode)?.classList.add('active');
+    const label = document.getElementById('ct-current-storage-label');
+    if(label) label.textContent = mode === 'drive' ? 'Google Drive' : 'Local File';
+  }
+  window.ctSetStorageMode = setMode;
+
+  window.ctSaveLocalProject = async function(){
+    ctCloseChoiceModal();
+    setMode('local');
+    if(typeof state==='undefined' || !state.project){ toast('No project to save'); return; }
+    const json = JSON.stringify(state.project);
+    const fileName = safeName(state.project.name) + '.ctproject';
+    const blob = new Blob([json], { type: 'application/json' });
+
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{ description: 'Construction Tracker Project', accept: { 'application/json': ['.ctproject', '.json'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        toast('Saved to Local ✓');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') { toast('Save canceled'); return; }
+        console.warn('Local Save As failed, downloading instead', e);
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('Saved to Local ✓');
+  };
+
+  window.ctSaveDriveProject = async function(){
+    ctCloseChoiceModal();
+    setMode('drive');
+    try{
+      if(!window.driveState || !window.driveSaveProjectNow){ toast('Drive is not available in this file'); return; }
+      if(!state.project){ toast('No project to save'); return; }
+      if(!window.driveState.signedIn && window.connectGoogleDrive){
+        await window.connectGoogleDrive();
+      }
+      if(!window.driveState.signedIn){ toast('Connect Google Drive first'); return; }
+      await window.driveSaveProjectNow();
+      toast('Saved to Google Drive ✓');
+    }catch(e){
+      console.error(e);
+      const msg = e && e.message ? e.message : 'Drive save failed';
+      toast('Drive save failed: ' + msg);
+    }
+  };
+
+  window.saveProject = function(){
+    if(typeof state==='undefined' || !state.project){ toast('No project to save'); return; }
+    const modal = ensureChoiceModal();
+    document.getElementById('ct-choice-title').textContent = 'Save Project';
+    document.getElementById('ct-choice-body').innerHTML = `
+      <button class="btn btn-primary btn-lg" onclick="ctSaveLocalProject()">📱 Save to Local File</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-secondary btn-lg" onclick="ctSaveDriveProject()">☁️ Save to Google Drive</button>
+      <p class="text-sm text-gray" style="margin-top:12px;line-height:1.4">Local downloads a .ctproject file. Google Drive is used only when you choose it.</p>`;
+    modal.classList.add('active');
+  };
+
+  window.ctOpenLocalProject = function(){
+    ctCloseChoiceModal();
+    setMode('local');
+    document.getElementById('open-file-input')?.click();
+  };
+
+  window.ctOpenDriveProject = async function(){
+    ctCloseChoiceModal();
+    setMode('drive');
+    try{
+      if(!window.driveState || !window.connectGoogleDrive || !window.openDriveProjects){ toast('Drive is not available in this file'); return; }
+      if(!window.driveState.signedIn){ await window.connectGoogleDrive(); }
+      if(window.driveState.signedIn){ await window.openDriveProjects(); }
+      else toast('Connect Google Drive first');
+    }catch(e){ console.error(e); toast('Could not open Drive'); }
+  };
+
+  window.openProjectFile = function(){
+    // Skip modal — open local file picker directly
+    document.getElementById('open-file-input')?.click();
+  };
+
+  function addHomeStorageChoice(){
+    // Storage choice card hidden from home page — managed internally
+  }
+
+  window.addEventListener('DOMContentLoaded', addHomeStorageChoice);
+  setTimeout(addHomeStorageChoice, 50);
+  setTimeout(addHomeStorageChoice, 500);
+})();
+</script>
+
+
+
+
+<!-- CT PATCH: restore free tracker + one free report + login gate, and Drive 404 recovery -->
+<style id="ct-auth-free-style">
+  .ct-account-card { background:white; border-radius:12px; box-shadow:var(--shadow); padding:16px; margin:12px 16px; }
+  .ct-account-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .ct-account-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#fef3c7; color:#92400e; }
+  .ct-account-pill.ok { background:#dcfce7; color:#166534; }
+</style>
+<script id="ct-auth-free-and-drive-repair-v1">
+(function(){
+  function toast(msg){ try{ showToast(msg); }catch(e){ alert(msg); } }
+  function getUser(){ try{ return JSON.parse(localStorage.getItem('ct_user')||'null'); }catch(e){ return null; } }
+  function isLoggedIn(){ return !!(getUser() && getUser().email); }
+  function freeReportUsed(){ return localStorage.getItem('ct_free_report_used') === '1'; }
+  function freeTrackerUsed(){ return localStorage.getItem('ct_free_tracker_used') === '1'; }
+  function setFreeTrackerUsed(){ try{ localStorage.setItem('ct_free_tracker_used','1'); }catch(e){} }
+  function setFreeReportUsed(){ try{ localStorage.setItem('ct_free_report_used','1'); }catch(e){} }
+
+  function ensureAccountModal(){
+    let modal=document.getElementById('ct-account-modal');
+    if(modal) return modal;
+    modal=document.createElement('div');
+    modal.id='ct-account-modal';
+    modal.className='modal-overlay';
+    modal.innerHTML=`<div class="modal"><div class="modal-header"><h3>Login / Account</h3><button class="modal-close" onclick="ctCloseLogin()">×</button></div><div class="modal-body"><div class="form-group"><label class="form-label">Email</label><input class="form-input" id="ct-login-email" type="email" placeholder="name@email.com"></div><p class="text-sm text-gray" style="line-height:1.4;margin-bottom:12px">Free mode: one complete tracker and one report. Login unlocks more access on this device.</p><button class="btn btn-primary btn-lg" onclick="ctDoLogin()">Login</button></div></div>`;
+    document.body.appendChild(modal);
+    return modal;
+  }
+  window.ctOpenLogin=function(){
+    const m=ensureAccountModal();
+    const u=getUser();
+    setTimeout(()=>{ const e=document.getElementById('ct-login-email'); if(e) e.value=u?.email||''; },0);
+    m.classList.add('active');
+  };
+  window.ctCloseLogin=function(){ document.getElementById('ct-account-modal')?.classList.remove('active'); };
+  window.ctDoLogin=function(){
+    const email=(document.getElementById('ct-login-email')?.value||'').trim();
+    if(!email || !email.includes('@')){ toast('Enter a valid email'); return; }
+    localStorage.setItem('ct_user', JSON.stringify({email, loginAt:new Date().toISOString()}));
+    ctCloseLogin(); updateAccountUI(); toast('Logged in ✓');
+  };
+  window.ctLogout=function(){ localStorage.removeItem('ct_user'); updateAccountUI(); toast('Logged out'); };
+
+  function updateAccountUI(){
+    const card=document.getElementById('ct-account-card'); if(!card) return;
+    const u=getUser();
+    const status=document.getElementById('ct-account-status');
+    const actions=document.getElementById('ct-account-actions');
+    if(u?.email){
+      status.innerHTML=`<span class="ct-account-pill ok">Logged in</span> <span class="text-sm text-gray">${String(u.email).replace(/</g,'&lt;')}</span>`;
+      actions.innerHTML=`<button class="btn btn-secondary btn-sm" onclick="ctLogout()">Logout</button>`;
+    }else{
+      const r=freeReportUsed()?'free report used':'1 free report available';
+      const t=freeTrackerUsed()?'free tracker used':'1 free tracker available';
+      status.innerHTML=`<span class="ct-account-pill">Free mode</span> <span class="text-sm text-gray">${t} · ${r}</span>`;
+      actions.innerHTML=`<button class="btn btn-primary btn-sm" onclick="ctOpenLogin()">Login for more access</button>`;
+    }
+  }
+
+  function addAccountCard(){
+    const home=document.querySelector('#home-page .home-actions');
+    if(!home || document.getElementById('ct-account-card')) return;
+    const card=document.createElement('div');
+    card.id='ct-account-card';
+    card.className='ct-account-card';
+    card.innerHTML=`<div class="card-title">Account Access</div><div id="ct-account-status" style="margin-bottom:10px"></div><div id="ct-account-actions" class="ct-account-row"></div>`;
+    home.insertAdjacentElement('beforebegin', card);
+    updateAccountUI();
+  }
+  window.addEventListener('DOMContentLoaded', addAccountCard);
+  setTimeout(addAccountCard,50); setTimeout(addAccountCard,500);
+
+  const oldStartNewProject=window.startNewProject;
+  if(typeof oldStartNewProject==='function'){
+    window.startNewProject=function(){
+      if(!isLoggedIn() && freeTrackerUsed() && !state.project){ ctOpenLogin(); toast('Login required for another tracker'); return; }
+      return oldStartNewProject.apply(this, arguments);
+    };
+  }
+  const oldBuildProject=window.buildProject;
+  if(typeof oldBuildProject==='function'){
+    window.buildProject=function(){
+      const result=oldBuildProject.apply(this, arguments);
+      if(state.project && !isLoggedIn()) setFreeTrackerUsed();
+      updateAccountUI();
+      return result;
+    };
+  }
+  const oldGenerateReport=window.generateReport;
+  if(typeof oldGenerateReport==='function'){
+    window.generateReport=async function(){
+      if(!isLoggedIn() && freeReportUsed()){ ctOpenLogin(); toast('Login required for more reports'); return; }
+      const result=await oldGenerateReport.apply(this, arguments);
+      if(!isLoggedIn()) setFreeReportUsed();
+      updateAccountUI();
+      return result;
+    };
+  }
+
+  // Make Google Drive save resilient: if old File ID belongs to another Drive account or was deleted, create a new Tracker.json.
+  function patchDriveSave(){
+    if(!window.driveSaveProjectNow || window.__ctDrive404Patched) return;
+    window.__ctDrive404Patched=true;
+    const original=window.driveSaveProjectNow;
+    window.driveSaveProjectNow=async function(){
+      try{
+        return await original.apply(this, arguments);
+      }catch(e){
+        const msg=String((e&&e.message)||e||'');
+        if(msg.includes('File not found') || msg.includes('notFound') || msg.includes('404') || msg.includes('insufficientFilePermissions')){
+          try{
+            localStorage.removeItem('ct_drive_tracker_file_id');
+            if(window.driveState) window.driveState.trackerFileId='';
+            toast('Old Drive file not found. Creating a new Drive file...');
+            return await original.apply(this, arguments);
+          }catch(e2){ console.error(e2); throw e2; }
+        }
+        throw e;
+      }
+    };
+  }
+  window.addEventListener('DOMContentLoaded', patchDriveSave);
+  setTimeout(patchDriveSave,50); setTimeout(patchDriveSave,500); setTimeout(patchDriveSave,1500);
+})();
+</script>
+
+</body>
+</html>
