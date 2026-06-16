@@ -294,6 +294,7 @@
   #auth-page .page-content { padding-top:16px !important; }
 </style>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app">
@@ -1730,6 +1731,7 @@ function buildReportHTML(type, units, includePhotos) {
     table { page-break-after: auto; }
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div class="report-wrap">
@@ -2798,15 +2800,72 @@ document.addEventListener('keydown', e => {
   .ct-account-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#fef3c7; color:#92400e; }
   .ct-account-pill.ok { background:#dcfce7; color:#166534; }
 </style>
-<script id="ct-auth-free-and-drive-repair-v1">
+<script id="ct-auth-free-and-drive-repair-v2-supabase">
 (function(){
+  // ================================
+  // SUPABASE SETTINGS - REPLACE THESE 2 VALUES
+  // ================================
+  const SUPABASE_URL = 'https://hzfqwiekedqcgvpjwako.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6ZnF3aWVrZWRxY2d2cGp3YWtvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1NzM5ODcsImV4cCI6MjA5NzE0OTk4N30.1aig4z78GBm09Dl-9AxSbDMeQXVnKA8wLd7XIznubvg';
+
+  const hasSupabaseConfig = SUPABASE_URL.startsWith('https://') && (SUPABASE_ANON_KEY.startsWith('sb_publishable_') || SUPABASE_ANON_KEY.startsWith('eyJ'));
+  const supabaseClient = (hasSupabaseConfig && window.supabase)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      })
+    : null;
+
   function toast(msg){ try{ showToast(msg); }catch(e){ alert(msg); } }
+  function cleanEmail(email){ return String(email||'').trim().toLowerCase(); }
+  function emailEsc(email){ return String(email||'').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function getUser(){ try{ return JSON.parse(localStorage.getItem('ct_user')||'null'); }catch(e){ return null; } }
-  function isLoggedIn(){ return !!(getUser() && getUser().email); }
+  function isLoggedIn(){ return !!(getUser() && getUser().email && getUser().supabase === true); }
   function freeReportUsed(){ return localStorage.getItem('ct_free_report_used') === '1'; }
   function freeTrackerUsed(){ return localStorage.getItem('ct_free_tracker_used') === '1'; }
   function setFreeTrackerUsed(){ try{ localStorage.setItem('ct_free_tracker_used','1'); }catch(e){} }
   function setFreeReportUsed(){ try{ localStorage.setItem('ct_free_report_used','1'); }catch(e){} }
+
+  async function isEmailAllowed(email){
+    if(!supabaseClient) throw new Error('Supabase is not configured');
+    const { data, error } = await supabaseClient.rpc('is_email_allowed', { check_email: cleanEmail(email) });
+    if(error) throw error;
+    return data === true;
+  }
+
+  async function saveSessionUser(session){
+    const email = cleanEmail(session?.user?.email);
+    if(!email) return false;
+    const allowed = await isEmailAllowed(email);
+    if(!allowed){
+      await supabaseClient.auth.signOut();
+      localStorage.removeItem('ct_user');
+      toast('This email is not authorized.');
+      return false;
+    }
+    localStorage.setItem('ct_user', JSON.stringify({
+      email,
+      supabase:true,
+      userId: session.user.id,
+      loginAt:new Date().toISOString()
+    }));
+    return true;
+  }
+
+  async function initSupabaseAuth(){
+    if(!supabaseClient){ updateAccountUI(); return; }
+    const { data } = await supabaseClient.auth.getSession();
+    if(data?.session){
+      try{ await saveSessionUser(data.session); }catch(e){ console.error(e); }
+    }
+    supabaseClient.auth.onAuthStateChange(async (_event, session)=>{
+      try{
+        if(session) await saveSessionUser(session);
+        else localStorage.removeItem('ct_user');
+      }catch(e){ console.error(e); }
+      updateAccountUI();
+    });
+    updateAccountUI();
+  }
 
   function ensureAccountModal(){
     let modal=document.getElementById('ct-account-modal');
@@ -2814,32 +2873,66 @@ document.addEventListener('keydown', e => {
     modal=document.createElement('div');
     modal.id='ct-account-modal';
     modal.className='modal-overlay';
-    modal.innerHTML=`<div class="modal"><div class="modal-header"><h3>Login / Account</h3><button class="modal-close" onclick="ctCloseLogin()">×</button></div><div class="modal-body"><div class="form-group"><label class="form-label">Email</label><input class="form-input" id="ct-login-email" type="email" placeholder="name@email.com"></div><p class="text-sm text-gray" style="line-height:1.4;margin-bottom:12px">Free mode: one complete tracker and one report. Login unlocks more access on this device.</p><button class="btn btn-primary btn-lg" onclick="ctDoLogin()">Login</button></div></div>`;
+    modal.innerHTML=`<div class="modal"><div class="modal-header"><h3>Login / Account</h3><button class="modal-close" onclick="ctCloseLogin()">×</button></div><div class="modal-body"><div class="form-group"><label class="form-label">Authorized email</label><input class="form-input" id="ct-login-email" type="email" placeholder="name@email.com"></div><div class="form-group"><label class="form-label">Password</label><input class="form-input" id="ct-login-password" type="password" placeholder="Password"></div><p class="text-sm text-gray" style="line-height:1.4;margin-bottom:12px">Only emails approved by the admin can sign up or log in.</p><button class="btn btn-primary btn-lg" onclick="ctDoLogin()">Login</button><button class="btn btn-secondary btn-lg" style="margin-top:8px" onclick="ctDoSignup()">Create Account</button><p id="ct-login-warning" class="text-xs text-gray" style="margin-top:10px;line-height:1.35"></p></div></div>`;
     document.body.appendChild(modal);
     return modal;
   }
   window.ctOpenLogin=function(){
     const m=ensureAccountModal();
     const u=getUser();
-    setTimeout(()=>{ const e=document.getElementById('ct-login-email'); if(e) e.value=u?.email||''; },0);
+    setTimeout(()=>{
+      const e=document.getElementById('ct-login-email'); if(e) e.value=u?.email||'';
+      const w=document.getElementById('ct-login-warning');
+      if(w && !hasSupabaseConfig) w.textContent='Supabase URL and anon key are not set yet in the HTML file.';
+    },0);
     m.classList.add('active');
   };
   window.ctCloseLogin=function(){ document.getElementById('ct-account-modal')?.classList.remove('active'); };
-  window.ctDoLogin=function(){
-    const email=(document.getElementById('ct-login-email')?.value||'').trim();
-    if(!email || !email.includes('@')){ toast('Enter a valid email'); return; }
-    localStorage.setItem('ct_user', JSON.stringify({email, loginAt:new Date().toISOString()}));
-    ctCloseLogin(); updateAccountUI(); toast('Logged in ✓');
+
+  async function getLoginInputs(){
+    const email=cleanEmail(document.getElementById('ct-login-email')?.value||'');
+    const password=String(document.getElementById('ct-login-password')?.value||'');
+    if(!email || !email.includes('@')) throw new Error('Enter a valid email');
+    if(password.length < 6) throw new Error('Password must be at least 6 characters');
+    if(!supabaseClient) throw new Error('Supabase is not configured');
+    const allowed = await isEmailAllowed(email);
+    if(!allowed) throw new Error('This email is not authorized.');
+    return { email, password };
+  }
+
+  window.ctDoSignup=async function(){
+    try{
+      const { email, password } = await getLoginInputs();
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if(error) throw error;
+      if(data?.session){ await saveSessionUser(data.session); updateAccountUI(); ctCloseLogin(); toast('Account created and logged in.'); }
+      else { toast('Account created. Now login with your password.'); }
+    }catch(e){ console.error(e); toast(e.message || 'Signup failed'); }
   };
-  window.ctLogout=function(){ localStorage.removeItem('ct_user'); updateAccountUI(); toast('Logged out'); };
+
+  window.ctDoLogin=async function(){
+    try{
+      const { email, password } = await getLoginInputs();
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+      if(data?.session){ await saveSessionUser(data.session); updateAccountUI(); ctCloseLogin(); toast('Logged in.'); }
+    }catch(e){ console.error(e); toast(e.message || 'Login failed'); }
+  };
+
+  window.ctLogout=async function(){
+    try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){}
+    localStorage.removeItem('ct_user');
+    updateAccountUI();
+    toast('Logged out');
+  };
 
   function updateAccountUI(){
     const card=document.getElementById('ct-account-card'); if(!card) return;
     const u=getUser();
     const status=document.getElementById('ct-account-status');
     const actions=document.getElementById('ct-account-actions');
-    if(u?.email){
-      status.innerHTML=`<span class="ct-account-pill ok">Logged in</span> <span class="text-sm text-gray">${String(u.email).replace(/</g,'&lt;')}</span>`;
+    if(u?.email && u?.supabase){
+      status.innerHTML=`<span class="ct-account-pill ok">Authorized</span> <span class="text-sm text-gray">${emailEsc(u.email)}</span>`;
       actions.innerHTML=`<button class="btn btn-secondary btn-sm" onclick="ctLogout()">Logout</button>`;
     }else{
       const r=freeReportUsed()?'free report used':'1 free report available';
@@ -2859,7 +2952,7 @@ document.addEventListener('keydown', e => {
     home.insertAdjacentElement('beforebegin', card);
     updateAccountUI();
   }
-  window.addEventListener('DOMContentLoaded', addAccountCard);
+  window.addEventListener('DOMContentLoaded', ()=>{ addAccountCard(); initSupabaseAuth(); });
   setTimeout(addAccountCard,50); setTimeout(addAccountCard,500);
 
   const oldStartNewProject=window.startNewProject;
@@ -2889,15 +2982,13 @@ document.addEventListener('keydown', e => {
     };
   }
 
-  // Make Google Drive save resilient: if old File ID belongs to another Drive account or was deleted, create a new Tracker.json.
   function patchDriveSave(){
     if(!window.driveSaveProjectNow || window.__ctDrive404Patched) return;
     window.__ctDrive404Patched=true;
     const original=window.driveSaveProjectNow;
     window.driveSaveProjectNow=async function(){
-      try{
-        return await original.apply(this, arguments);
-      }catch(e){
+      try{ return await original.apply(this, arguments); }
+      catch(e){
         const msg=String((e&&e.message)||e||'');
         if(msg.includes('File not found') || msg.includes('notFound') || msg.includes('404') || msg.includes('insufficientFilePermissions')){
           try{
